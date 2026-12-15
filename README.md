@@ -23,7 +23,13 @@ macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · �
 > [!IMPORTANT]
 > The app is ad-hoc signed, **not notarised by Apple**. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/notch-island/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
 
-**Updating?** Quit from the menu bar capsule, then replace the app in Applications. No Terminal, Xcode or paid developer account is needed for the download.
+**Prefer Homebrew?**
+
+```bash
+brew install --cask kav-sw19/tap/notchisland
+```
+
+**Updates:** NotchIsland checks for new versions once a day and offers to install them. Turn this off, or check now, in **Settings → Start → Updates**. No Terminal, Xcode or paid developer account is needed.
 
 ## Will it work on my Mac?
 

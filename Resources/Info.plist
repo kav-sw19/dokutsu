@@ -15,20 +15,21 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.1</string>
+	<string>0.3.2</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Isola's Dark mode quick action asks System Events to switch between Light and Dark.</string>
-	<key>NSCameraUsageDescription</key><string>Isola's Mirror tab shows your camera so you can check how you look before a call. The picture never leaves your Mac.</string>
-    <key>NSBluetoothAlwaysUsageDescription</key>
+	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Isola reads your AirPods battery levels to show them in the notch when they connect.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Isola shows your next meeting in the notch, with a Join button for video calls.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Isola's Mirror tab shows your camera so you can check how you look before a call. The picture never leaves your Mac.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>

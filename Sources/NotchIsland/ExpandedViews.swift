@@ -169,6 +169,8 @@ struct HomeTab: View {
             MacBatteryRow()
         case .systemStats:
             SystemStatsRow(stats: state.stats)
+        case .weather:
+            WeatherRow(weather: state.weather)
         }
     }
 }

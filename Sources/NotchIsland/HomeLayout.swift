@@ -4,7 +4,7 @@ import Foundation
 enum HomeModule: String, CaseIterable, Identifiable {
     case media, upNext, tasks, timer, quickActions, drives, batteries, downloads
     // Off by default.
-    case agenda, worldClock, macBattery, systemStats
+    case agenda, worldClock, macBattery, systemStats, weather
     var id: String { rawValue }
 
     var label: String {
@@ -21,6 +21,7 @@ enum HomeModule: String, CaseIterable, Identifiable {
         case .worldClock: "World clock"
         case .macBattery: "Mac battery"
         case .systemStats: "System stats"
+        case .weather: "Weather"
         }
     }
 
@@ -38,6 +39,7 @@ enum HomeModule: String, CaseIterable, Identifiable {
         case .worldClock: "The time in the cities you pick below."
         case .macBattery: "Charge, charging state and time left."
         case .systemStats: "CPU and memory, sampled only while it's on screen."
+        case .weather: "Now, today's high and low, and the chance of rain, from Open-Meteo."
         }
     }
 
@@ -55,6 +57,7 @@ enum HomeModule: String, CaseIterable, Identifiable {
         case .worldClock: "globe"
         case .macBattery: "battery.100percent.bolt"
         case .systemStats: "cpu"
+        case .weather: "cloud.sun"
         }
     }
 
@@ -73,6 +76,7 @@ enum HomeModule: String, CaseIterable, Identifiable {
         case .worldClock: \.homeShowWorldClock
         case .macBattery: \.homeShowMacBattery
         case .systemStats: \.homeShowStats
+        case .weather: \.homeShowWeather
         }
     }
 }

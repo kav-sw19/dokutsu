@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import NotchCore
 import SwiftUI
 
 /// The settings window, opened from the cog, the menu bar item or by opening the app again.
@@ -631,6 +632,10 @@ struct HomePane: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            if settings.homeShowWeather {
+                WeatherSettings(settings: settings)
+            }
+
             if settings.homeShowWorldClock {
                 Section("World clock cities (up to four show)") {
                     ForEach(WorldClock.cities, id: \.zone) { city in
@@ -666,7 +671,7 @@ struct HomePane: View {
             Section {
                 Button("Reset to the default layout") {
                     settings.homeOrder = HomeModule.allCases
-                    for m in [HomeModule.agenda, .worldClock, .macBattery, .systemStats] { settings.setOnHome(m, false) }
+                    for m in [HomeModule.agenda, .worldClock, .macBattery, .systemStats, .weather] { settings.setOnHome(m, false) }
                     settings.quickActionItems = QuickActionItem.defaults
                     settings.homeShowMedia = true
                     settings.homeShowTasks = true
@@ -940,5 +945,66 @@ struct ShortcutRecorder: View {
         monitor = nil
         if recording && register { HotKey.shared.register(combo) }
         recording = false
+    }
+}
+
+/// Where the weather is for (search Open-Meteo's places, or follow the Mac's time zone) and which unit.
+struct WeatherSettings: View {
+    @ObservedObject var settings: Settings
+    @State private var query = ""
+    @State private var results: [WeatherPlace] = []
+    @State private var searchWork: DispatchWorkItem?
+
+    var body: some View {
+        Section {
+            LabeledContent("Place") {
+                HStack {
+                    Text(settings.weatherPlace.map { "\($0.name), \($0.detail)" } ?? "Your time zone's city")
+                        .foregroundStyle(.secondary).lineLimit(1)
+                    if settings.weatherPlace != nil {
+                        Button("Use time zone") { settings.weatherPlace = nil; WeatherMonitor.shared.invalidate() }
+                            .buttonStyle(.link)
+                    }
+                }
+            }
+            TextField("Search for a city", text: $query)
+                .onChange(of: query) { search() }
+            ForEach(results, id: \.self) { place in
+                Button {
+                    settings.weatherPlace = place
+                    WeatherMonitor.shared.invalidate()
+                    WeatherMonitor.shared.refreshIfStale()
+                    query = ""
+                    results = []
+                } label: {
+                    HStack {
+                        Text(place.name)
+                        Text(place.detail).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Picker("Temperature", selection: $settings.temperatureUnit) {
+                Text("Automatic").tag(TemperatureUnit.auto)
+                Text("°C").tag(TemperatureUnit.celsius)
+                Text("°F").tag(TemperatureUnit.fahrenheit)
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Weather")
+        } footer: {
+            Text("From Open-Meteo. Only the city's position is sent; no location permission is needed.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Waits for a pause in typing before searching.
+    private func search() {
+        searchWork?.cancel()
+        let q = query
+        let work = DispatchWorkItem { WeatherMonitor.search(q) { if query == q { results = $0 } } }
+        searchWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
 }

@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import NotchCore
 import ServiceManagement
 import SwiftUI
 
@@ -92,6 +93,12 @@ final class Settings: ObservableObject {
             HotKey.shared.register(openShortcut)
         }
     }
+    @Published var homeShowWeather: Bool { didSet { save("homeShowWeather", homeShowWeather) } }
+    /// Where the weather is for; nil means the city in the Mac's time zone.
+    @Published var weatherPlace: WeatherPlace? {
+        didSet { defaults.set(weatherPlace.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: "weatherPlace") }
+    }
+    @Published var temperatureUnit: TemperatureUnit { didSet { save("temperatureUnit", temperatureUnit.rawValue) } }
     /// The Mirror tab (camera). Not part of the presets: it asks for the camera, so you choose it.
     @Published var mirrorEnabled: Bool { didSet { save("mirrorEnabled", mirrorEnabled) } }
     /// Settings holds the real island open so changes show on the notch as you make them.
@@ -200,6 +207,9 @@ final class Settings: ObservableObject {
         haptics = defaults.bool(forKey: "haptics")
         keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
         mirrorEnabled = defaults.bool(forKey: "mirrorEnabled")
+        homeShowWeather = defaults.bool(forKey: "homeShowWeather")
+        weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(WeatherPlace.self, from: $0) }
+        temperatureUnit = TemperatureUnit(rawValue: defaults.string(forKey: "temperatureUnit") ?? "") ?? .auto
         // Not set yet: the default shortcut. Empty data: turned off.
         if let data = defaults.data(forKey: "openShortcut") {
             openShortcut = data.isEmpty ? nil : (try? JSONDecoder().decode(KeyCombo.self, from: data)) ?? .default

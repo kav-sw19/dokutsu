@@ -85,6 +85,13 @@ final class Settings: ObservableObject {
     @Published var collapsedLyrics: Bool { didSet { save("collapsedLyrics", collapsedLyrics) } }
     @Published var clockSeconds: Bool { didSet { save("clockSeconds", clockSeconds) } }
     @Published var haptics: Bool { didSet { save("haptics", haptics) } }
+    /// Opens and closes the island from anywhere; nil when turned off.
+    @Published var openShortcut: KeyCombo? {
+        didSet {
+            defaults.set(openShortcut.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: "openShortcut")
+            HotKey.shared.register(openShortcut)
+        }
+    }
     /// Settings holds the real island open so changes show on the notch as you make them.
     @Published var keepIslandOpenInSettings: Bool { didSet { save("keepIslandOpenInSettings", keepIslandOpenInSettings) } }
     @Published var homeOrder: [HomeModule] { didSet { save("homeOrder", homeOrder.map(\.rawValue)) } }
@@ -190,6 +197,12 @@ final class Settings: ObservableObject {
         clockSeconds = defaults.bool(forKey: "clockSeconds")
         haptics = defaults.bool(forKey: "haptics")
         keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
+        // Not set yet: the default shortcut. Empty data: turned off.
+        if let data = defaults.data(forKey: "openShortcut") {
+            openShortcut = data.isEmpty ? nil : (try? JSONDecoder().decode(KeyCombo.self, from: data)) ?? .default
+        } else {
+            openShortcut = .default
+        }
         // Saved order, plus any modules added since (at the end).
         let savedOrder = (defaults.stringArray(forKey: "homeOrder") ?? []).compactMap(HomeModule.init(rawValue:))
         homeOrder = savedOrder + HomeModule.allCases.filter { !savedOrder.contains($0) }

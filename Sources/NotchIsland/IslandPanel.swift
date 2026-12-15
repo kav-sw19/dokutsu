@@ -23,6 +23,8 @@ final class IslandPanelController {
     private var scroll = ScrollInterpreter()
     private var hideObserver: AnyCancellable?
     private var keyObserver: AnyCancellable?
+    /// Opened with the keyboard shortcut: the island takes key focus so Esc and the arrow keys work.
+    private var keyboardOpen = false
 
     static let canvas = CGSize(width: 760, height: 440)
 
@@ -46,15 +48,35 @@ final class IslandPanelController {
         // Keyboard focus only while a text tab is open; give it back as soon as the island closes.
         keyObserver = Publishers.CombineLatest(state.model.$expanded, state.model.$tab).sink { [weak self] expanded, tab in
             guard let self else { return }
-            self.panel.allowsKey = expanded && tab.wantsKeyboard
+            if !expanded { self.keyboardOpen = false }
+            self.panel.allowsKey = expanded && (tab.wantsKeyboard || self.keyboardOpen)
             if self.panel.allowsKey { self.panel.makeKey() }
             else if self.panel.isKeyWindow { self.panel.resignKey() }
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("NotchIsland: panel resigned key; front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?") key=\(NSApp.keyWindow?.title ?? "none")") }
             guard let self, !self.model.hovering, self.model.expanded, !self.model.pinned else { return }
             self.model.expanded = false
             self.model.tab = .home
         }
+
+        // While the island has key focus: Esc closes it, ← and → move between tabs (not while typing in a field).
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
+            guard let self, self.panel.isKeyWindow, self.model.expanded else { return e }
+            let typing = self.panel.firstResponder is NSTextView
+            switch Int(e.keyCode) {
+            case 53: // Esc
+                self.close()
+                return nil
+            case 123, 124 where !typing: // ← →
+                let tabs = IslandTab.enabled(self.state.settings)
+                guard let i = tabs.firstIndex(of: self.model.tab) else { return e }
+                self.model.tab = tabs[(i + (e.keyCode == 124 ? 1 : tabs.count - 1)) % tabs.count]
+                return nil
+            default:
+                return e
+            }
+        }) { monitors.append(m) }
 
         let moved: (NSEvent) -> Void = { [weak self] _ in self?.mouseMoved() }
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: moved) { monitors.append(m) }
@@ -74,6 +96,24 @@ final class IslandPanelController {
             self?.geometry = NotchGeometry.current()
             self?.layout()
         }
+    }
+
+    /// The keyboard shortcut: open the island with key focus, or close it.
+    func toggleFromKeyboard() {
+        if model.expanded { close(); return }
+        keyboardOpen = true
+        model.expanded = true
+        panel.ignoresMouseEvents = false
+        panel.allowsKey = true
+        panel.makeKeyAndOrderFront(nil)
+        if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("NotchIsland: keyboard open, key=\(panel.isKeyWindow)") }
+    }
+
+    private func close() {
+        keyboardOpen = false
+        model.expanded = false
+        model.tab = .home
+        if panel.isKeyWindow { panel.resignKey() }
     }
 
     private func layout() {

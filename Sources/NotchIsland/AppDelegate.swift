@@ -31,7 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = Updater.shared // starts Sparkle's scheduled checks
         IslandPreview.shared.model = state.model
+        HotKey.shared.onPress = { [weak self] in self?.island?.toggleFromKeyboard() }
         island = IslandPanelController(state: state)
+        HotKey.shared.register(settings.openShortcut)
         corners = ScreenCorners()
         statusMenu = StatusMenu { [weak self] in self?.settingsWindow.show() }
         state.openSettings = { [weak self] in self?.settingsWindow.show() }

@@ -342,6 +342,12 @@ struct BehaviourPane: View {
                     }
                 }
                 .disabled(!settings.expandOnHover)
+                LabeledContent {
+                    ShortcutRecorder(combo: $settings.openShortcut)
+                } label: {
+                    Text("Keyboard shortcut")
+                    Text("Opens and closes the island from anywhere. Then Esc closes it and ← → switch tabs.")
+                }
                 Text("You can always click the notch to open it.").font(.caption).foregroundStyle(.secondary)
             }
             Section("While you work") {
@@ -880,5 +886,58 @@ struct ChoiceRow<Value: Hashable & CaseIterable & Identifiable>: View where Valu
             .pickerStyle(.segmented)
             if let blurb { Text(blurb).font(.caption).foregroundStyle(.secondary) }
         }
+    }
+}
+
+/// Click, then press the keys you want. Esc cancels; the × turns the shortcut off.
+struct ShortcutRecorder: View {
+    @Binding var combo: KeyCombo?
+    @State private var recording = false
+    @State private var monitor: Any?
+    @State private var problem: String?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let problem { Text(problem).font(.caption).foregroundStyle(.orange) }
+            Button {
+                recording ? stop() : start()
+            } label: {
+                Text(recording ? "Type a shortcut…" : (combo?.display ?? "Off"))
+                    .monospaced(!recording && combo != nil)
+                    .frame(minWidth: 110)
+            }
+            .help(recording ? "Press keys with ⌘, ⌥ or ⌃. Esc cancels." : "Click to record a new shortcut")
+            if combo != nil && !recording {
+                Button { combo = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.borderless).help("Turn the shortcut off")
+            } else if combo == nil && !recording {
+                Button("Use ⌃⌥N") { combo = .default }.buttonStyle(.link)
+            }
+        }
+        .onDisappear { stop() }
+    }
+
+    private func start() {
+        problem = nil
+        recording = true
+        HotKey.shared.register(nil) // so the old shortcut doesn't fire while you type the new one
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            if e.keyCode == 53 { stop(); return nil } // Esc
+            guard let new = KeyCombo(event: e) else {
+                problem = "Add ⌘, ⌥ or ⌃"
+                return nil
+            }
+            stop(register: false)
+            combo = new
+            if !HotKey.shared.register(new) { problem = "Another app uses that" }
+            return nil
+        }
+    }
+
+    private func stop(register: Bool = true) {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        if recording && register { HotKey.shared.register(combo) }
+        recording = false
     }
 }

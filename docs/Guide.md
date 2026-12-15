@@ -2,7 +2,7 @@
 
 [Installation & compatibility](../README.md#install) · [Customisation](#make-it-yours) · [CLI](#notchctl) · [Claude Code](#claude-code) · [Troubleshooting](#troubleshooting)
 
-Hover over or click the top centre of your display. Click the cog on the right to open Settings. The menu bar capsule, or opening the app again from Applications, also opens it.
+Hover over or click the top centre of your display, or press **⌃⌥N** from anywhere (change it in Settings → Behaviour). With the keyboard, ← and → switch tabs and Esc closes the island. Click the cog on the right to open Settings. The menu bar capsule, or opening the app again from Applications, also opens it.
 
 Settings has seven sections, each with a one-line description in the sidebar: **Start** (presets and the basics), **Look**, **Home**, **Features**, **Pop-ups**, **Behaviour** and **Developer**. While Settings is in front, the island stays open so changes show on the notch as you make them. The bar along the bottom switches the preview between the open and closed island, or turns it off. On the Pop-ups page, **Show** plays an example of each pop-up.
 

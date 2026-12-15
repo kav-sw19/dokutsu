@@ -4,6 +4,8 @@ import SwiftUI
 /// The settings window, opened from the menu bar item.
 final class SettingsWindowController {
     private var window: NSWindow?
+    private var closeObserver: NSObjectProtocol?
+    private var lastReopen = Date.distantPast
 
     func show(pane: SettingsPane? = nil) {
         if let pane { SettingsNavigation.shared.pane = pane }
@@ -18,11 +20,27 @@ final class SettingsWindowController {
             w.setContentSize(NSSize(width: 780, height: 600))
             w.center()
             window = w
+            // Back to a menu bar-only app once Settings closes.
+            closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+                NSApp.setActivationPolicy(.accessory)
+            }
         }
         // The split view sets the title as panes change; set it for the first one too.
         window?.title = (SettingsNavigation.shared.pane ?? .general).label
-        NSApp.activate(ignoringOtherApps: true)
+        // A menu bar-only app is often refused focus, which leaves the window inactive: grey switches and
+        // sidebar. While Settings is open, be a regular app (Dock icon, ⌘-Tab) so it can become active.
+        NSApp.setActivationPolicy(.regular)
         window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        // macOS can refuse an app's own request to come forward. Launch Services' "open" can make it active,
+        // like a Dock click; it arrives as a reopen, which shows this window again.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            guard !NSApp.isActive, Date().timeIntervalSince(self.lastReopen) > 2 else { return }
+            self.lastReopen = Date()
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
+        }
     }
 }
 

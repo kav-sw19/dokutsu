@@ -22,6 +22,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: IslandModel { state.model }
     private var settings: Settings { state.settings }
 
+    /// Opening the app again (from Applications, Spotlight or the Dock) shows Settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        settingsWindow.show()
+        return false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         island = IslandPanelController(state: state)
         corners = ScreenCorners()

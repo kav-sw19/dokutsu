@@ -764,6 +764,7 @@ struct PopupsPane: View {
             Section("Keys") {
                 PopupRow(title: "Volume", isOn: $settings.showVolumeHUD, sample: .volume)
                 PopupRow(title: "Brightness", isOn: $settings.showBrightnessHUD, sample: .brightness)
+                PopupRow(title: "Keyboard backlight", isOn: $settings.showKeyboardLightHUD, sample: .keyboardLight)
                 PopupRow(title: "Caps Lock", isOn: $settings.showCapsLockHUD, sample: .capsLock)
                 Toggle("Hide Apple's own volume and brightness pop-ups", isOn: $settings.replaceSystemHUD)
                     .disabled(!settings.showVolumeHUD && !settings.showBrightnessHUD)

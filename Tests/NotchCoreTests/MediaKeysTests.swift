@@ -15,7 +15,7 @@ final class MediaKeysTests: XCTestCase {
 
     func testIgnoresOtherKeys() {
         XCTAssertNil(MediaKeyEvent.parse(data1: data1(16, down: true))) // play/pause
-        XCTAssertNil(MediaKeyEvent.parse(data1: data1(21, down: true))) // keyboard backlight
+        XCTAssertNil(MediaKeyEvent.parse(data1: data1(19, down: true))) // next track
         XCTAssertNil(MediaKeyEvent.parse(data1: 0))                       // no key state
     }
 
@@ -30,5 +30,18 @@ final class MediaKeysTests: XCTestCase {
         XCTAssertEqual(LevelSteps.next(1, up: true, fine: false), 1)
         XCTAssertEqual(LevelSteps.next(0, up: false, fine: false), 0)
         XCTAssertEqual(LevelSteps.next(0.03, up: false, fine: false), 0)
+    }
+}
+
+final class KeyboardLightKeyTests: XCTestCase {
+    func testBacklightKeysParse() {
+        // data1 = key code << 16 | state << 8 (0x0A down, 0x0B up)
+        let up = MediaKeyEvent.parse(data1: (21 << 16) | (0x0A << 8))
+        XCTAssertEqual(up?.key, .keyboardLightUp)
+        XCTAssertTrue(up?.isKeyboardLight == true)
+        XCTAssertFalse(up?.isBrightness == true)
+        XCTAssertEqual(MediaKeyEvent.parse(data1: (22 << 16) | (0x0B << 8))?.isDown, false)
+        XCTAssertEqual(MediaKeyEvent.parse(data1: (23 << 16) | (0x0A << 8))?.key, .keyboardLightToggle)
+        XCTAssertNil(MediaKeyEvent.parse(data1: (16 << 16) | (0x0A << 8))) // play/pause stays with macOS
     }
 }

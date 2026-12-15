@@ -53,7 +53,7 @@ final class IslandPreview: ObservableObject {
     // MARK: Sample pop-ups
 
     enum Sample: String, CaseIterable {
-        case volume, brightness, capsLock, airPods, charger, charged, copied, download, network, focus
+        case volume, brightness, keyboardLight, capsLock, airPods, charger, charged, copied, download, network, focus
     }
 
     /// Shows a made-up example of a pop-up on the closed island.
@@ -63,6 +63,7 @@ final class IslandPreview: ObservableObject {
         let activity: Activity = switch sample {
         case .volume: .volume(level: 0.5, muted: false)
         case .brightness: .brightness(level: 0.7)
+        case .keyboardLight: .keyboardLight(level: 0.45)
         case .capsLock: .capsLock(true)
         case .airPods: .airPods(AirPodsInfo(name: "AirPods Pro", left: 80, right: 75, caseLevel: 60, single: nil, isHeadphones: false))
         case .charger: .charger(ChargerRules.message(for: ChargerState(onAC: true, percent: 64, charging: true, charged: false)))

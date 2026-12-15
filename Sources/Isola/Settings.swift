@@ -66,6 +66,8 @@ final class Settings: ObservableObject {
     @Published var replaceSystemHUD: Bool { didSet { feature("replaceSystemHUD", replaceSystemHUD) } }
     @Published var showVolumeHUD: Bool { didSet { feature("showVolumeHUD", showVolumeHUD) } }
     @Published var showBrightnessHUD: Bool { didSet { feature("showBrightnessHUD", showBrightnessHUD) } }
+    /// Keyboard backlight pop-up (Control Centre, or the backlight keys on MacBooks that have them).
+    @Published var showKeyboardLightHUD: Bool { didSet { save("showKeyboardLightHUD", showKeyboardLightHUD) } }
     @Published var showCapsLockHUD: Bool { didSet { feature("showCapsLockHUD", showCapsLockHUD) } }
     @Published var showAirPodsHUD: Bool { didSet { feature("showAirPodsHUD", showAirPodsHUD) } }
     @Published var showFocusHUD: Bool { didSet { feature("showFocusHUD", showFocusHUD) } }
@@ -186,6 +188,7 @@ final class Settings: ObservableObject {
         replaceSystemHUD = defaults.bool(forKey: "replaceSystemHUD")
         showVolumeHUD = defaults.bool(forKey: "showVolumeHUD")
         showBrightnessHUD = defaults.bool(forKey: "showBrightnessHUD")
+        showKeyboardLightHUD = defaults.object(forKey: "showKeyboardLightHUD") as? Bool ?? true
         showCapsLockHUD = defaults.bool(forKey: "showCapsLockHUD")
         showAirPodsHUD = defaults.bool(forKey: "showAirPodsHUD")
         showFocusHUD = defaults.bool(forKey: "showFocusHUD")

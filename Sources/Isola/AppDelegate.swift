@@ -66,6 +66,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if self.model.expanded { self.model.showLevelFeedback(symbol: Symbols.speaker(level, muted), level: muted ? 0 : level) }
             else { self.model.show(.volume(level: level, muted: muted)) }
         }
+        mediaKeys.handlesKeyboardLight = { [weak self] in
+            guard let s = self?.settings else { return false }
+            return s.replaceSystemHUD && s.showKeyboardLightHUD && KeyboardBacklight.shared.isAvailable
+        }
+        mediaKeys.onKeyboardLight = { [weak self] level in
+            guard let self else { return }
+            if self.model.expanded { self.model.showLevelFeedback(symbol: level <= 0 ? "light.min" : "light.max", level: level) }
+            else { self.model.show(.keyboardLight(level: level)) }
+        }
+        // Changes from Control Centre (and the keys, when we're not handling them) arrive as notifications.
+        KeyboardBacklight.shared.onChange = { [weak self] level in
+            guard let self, self.settings.showKeyboardLightHUD else { return }
+            if self.model.expanded { self.model.showLevelFeedback(symbol: level <= 0 ? "light.min" : "light.max", level: level) }
+            else { self.model.show(.keyboardLight(level: level)) }
+        }
+        KeyboardBacklight.shared.start()
         mediaKeys.onBrightness = { [weak self] level in
             guard let self else { return }
             if self.model.expanded { self.model.showLevelFeedback(symbol: level < 0.3 ? "sun.min.fill" : "sun.max.fill", level: level) }
@@ -244,6 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "airpods": model.show(.airPods(AirPodsInfo(name: "AirPods Pro", left: 80, right: 75, caseLevel: 60, single: nil, isHeadphones: false)), duration: 4)
         case "focus": model.show(.focus(FocusState(active: true, name: "Work", symbol: "briefcase.fill")), duration: 4)
         case "brightness": model.show(.brightness(level: 0.6), duration: 4)
+        case "keyboard-light": model.show(.keyboardLight(level: 0.45), duration: 4)
         case "settings": settingsWindow.show()
         case "lyrics-long":
             state.lyrics.inject([LyricLine(time: 0, text: "This is a deliberately long lyric line that keeps going well past the width of the player so we can see it wrap onto a second line")])

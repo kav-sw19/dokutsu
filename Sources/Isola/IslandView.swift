@@ -606,6 +606,13 @@ struct IslandView: View {
             } right: {
                 LevelBar(value: Double(level)).frame(width: 58, height: 5)
             }
+        case .keyboardLight(let level):
+            wings(size) {
+                Image(systemName: level <= 0 ? "light.min" : "light.max").font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(level <= 0 ? Color.gray : Color.orange)
+            } right: {
+                LevelBar(value: Double(level)).frame(width: 58, height: 5)
+            }
         case .airPods(let info):
             wings(size) {
                 HStack(spacing: 6) {

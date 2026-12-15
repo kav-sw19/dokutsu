@@ -2,7 +2,11 @@ import Foundation
 
 /// Volume and brightness keys, as delivered in NX_SYSDEFINED "aux control button" events (subtype 8).
 public struct MediaKeyEvent: Equatable {
-    public enum Key: Int { case volumeUp = 0, volumeDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7 }
+    public enum Key: Int {
+        case volumeUp = 0, volumeDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7
+        // Keyboard backlight keys on MacBooks that have them (NX_KEYTYPE_ILLUMINATION_*).
+        case keyboardLightUp = 21, keyboardLightDown = 22, keyboardLightToggle = 23
+    }
 
     public var key: Key
     public var isDown: Bool
@@ -14,7 +18,7 @@ public struct MediaKeyEvent: Equatable {
         self.isRepeat = isRepeat
     }
 
-    /// Decodes NSEvent.data1 of a subtype-8 system-defined event. Other keys (play, keyboard backlight…) give nil.
+    /// Decodes NSEvent.data1 of a subtype-8 system-defined event. Other keys (play, next…) give nil.
     public static func parse(data1: Int) -> MediaKeyEvent? {
         let code = (data1 & 0xFFFF_0000) >> 16
         let flags = data1 & 0xFFFF
@@ -26,6 +30,7 @@ public struct MediaKeyEvent: Equatable {
 
     public var isVolume: Bool { key == .volumeUp || key == .volumeDown || key == .mute }
     public var isBrightness: Bool { key == .brightnessUp || key == .brightnessDown }
+    public var isKeyboardLight: Bool { key == .keyboardLightUp || key == .keyboardLightDown || key == .keyboardLightToggle }
 }
 
 public enum LevelSteps {

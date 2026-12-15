@@ -36,9 +36,11 @@ enum DisplayBrightness {
 final class MediaKeyInterceptor {
     var handlesVolume: () -> Bool = { false }
     var handlesBrightness: () -> Bool = { false }
+    var handlesKeyboardLight: () -> Bool = { false }
     /// Called after every handled press, even at the limits, so the island always responds.
     var onVolume: ((Float, Bool) -> Void)?
     var onBrightness: ((Float) -> Void)?
+    var onKeyboardLight: ((Float) -> Void)?
 
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
@@ -124,7 +126,8 @@ final class MediaKeyInterceptor {
 
         if !key.isDown {
             if passedThrough.remove(key.key) != nil { return pass }
-            guard (key.isVolume && handlesVolume()) || (key.isBrightness && handlesBrightness()) else { return pass }
+            guard (key.isVolume && handlesVolume()) || (key.isBrightness && handlesBrightness())
+                    || (key.isKeyboardLight && handlesKeyboardLight()) else { return pass }
             if key.isVolume && key.key != .mute { playFeedback(shift: ns.modifierFlags.contains(.shift)) }
             return nil
         }
@@ -138,6 +141,8 @@ final class MediaKeyInterceptor {
             handled = applyVolume(key, fine: flags == [.shift, .option])
         } else if key.isBrightness && handlesBrightness() {
             handled = applyBrightness(key, fine: flags == [.shift, .option])
+        } else if key.isKeyboardLight && handlesKeyboardLight() {
+            handled = applyKeyboardLight(key, fine: flags == [.shift, .option])
         } else {
             handled = false
         }
@@ -168,6 +173,20 @@ final class MediaKeyInterceptor {
         let target = LevelSteps.next(level, up: key.key == .brightnessUp, fine: fine)
         guard DisplayBrightness.set(target) else { return false }
         onBrightness?(target)
+        return true
+    }
+
+    private func applyKeyboardLight(_ key: MediaKeyEvent, fine: Bool) -> Bool {
+        let light = KeyboardBacklight.shared
+        if key.key == .keyboardLightToggle {
+            guard !key.isRepeat, let target = light.toggle() else { return key.isRepeat }
+            onKeyboardLight?(target)
+            return true
+        }
+        guard let level = light.level else { return false }
+        let target = LevelSteps.next(level, up: key.key == .keyboardLightUp, fine: fine)
+        guard light.set(target) else { return false }
+        onKeyboardLight?(target)
         return true
     }
 

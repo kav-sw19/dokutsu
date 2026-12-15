@@ -12,6 +12,7 @@ struct NotifyInfo: Equatable {
 enum Activity: Equatable {
     case volume(level: Float, muted: Bool)
     case brightness(level: Float)
+    case keyboardLight(level: Float)
     case capsLock(Bool)
     case airPods(AirPodsInfo)
     case focus(FocusState)
@@ -36,7 +37,7 @@ enum Activity: Equatable {
     /// Pop-ups that still show while an app is full screen: the ones you caused, and the ones worth interrupting a film for.
     var allowedWhenQuiet: Bool {
         switch self {
-        case .volume, .brightness, .capsLock, .timerDone, .notify: true
+        case .volume, .brightness, .keyboardLight, .capsLock, .timerDone, .notify: true
         default: false
         }
     }
@@ -58,6 +59,7 @@ enum Activity: Equatable {
         case .color: 12
         case .screenshot: 13
         case .drive: 14
+        case .keyboardLight: 15
         }
     }
 }

@@ -18,7 +18,11 @@ enum Migration {
         if mine.isEmpty,
            let keys = CFPreferencesCopyKeyList(oldDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String],
            let old = CFPreferencesCopyMultiple(keys as CFArray, oldDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String: Any] {
-            for (key, value) in old where !key.hasPrefix("NSWindow Frame") { defaults.set(value, forKey: key) }
+            // Not window positions, and not "already asked for permission" flags: macOS permissions belong to
+            // the old app, so Isola has to ask for them itself.
+            for (key, value) in old where !key.hasPrefix("NSWindow Frame") && !key.hasPrefix("asked") {
+                defaults.set(value, forKey: key)
+            }
         }
 
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

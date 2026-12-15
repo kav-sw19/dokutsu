@@ -172,8 +172,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             on ? self?.mediaKeys.start() : self?.mediaKeys.stop()
         }.store(in: &bag)
         // Hiding Apple's pop-ups is on by default and needs Accessibility: ask once, rather than leave both showing.
-        if settings.replaceSystemHUD, !AXIsProcessTrusted(), !UserDefaults.standard.bool(forKey: "askedForAccessibility") {
-            UserDefaults.standard.set(true, forKey: "askedForAccessibility")
+        // (The flag is per name: the permission NotchIsland had doesn't carry over to Isola, so ask again.)
+        if settings.replaceSystemHUD, !AXIsProcessTrusted(), !UserDefaults.standard.bool(forKey: "askedForAccessibilityAsIsola") {
+            UserDefaults.standard.set(true, forKey: "askedForAccessibilityAsIsola")
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
         }

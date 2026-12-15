@@ -87,6 +87,7 @@ struct ExpandedView: View {
                 case .clipboard: ClipboardTab(clipboard: state.clipboard)
                 case .notes: NotesTab(notes: state.notes, model: state.model)
                 case .shortcuts: ShortcutsTab(shortcuts: state.shortcuts)
+                case .mirror: MirrorTab(mirror: state.mirror)
                 }
             }
             .padding(.horizontal, floating ? 18 : 24)

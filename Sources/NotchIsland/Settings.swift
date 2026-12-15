@@ -92,6 +92,8 @@ final class Settings: ObservableObject {
             HotKey.shared.register(openShortcut)
         }
     }
+    /// The Mirror tab (camera). Not part of the presets: it asks for the camera, so you choose it.
+    @Published var mirrorEnabled: Bool { didSet { save("mirrorEnabled", mirrorEnabled) } }
     /// Settings holds the real island open so changes show on the notch as you make them.
     @Published var keepIslandOpenInSettings: Bool { didSet { save("keepIslandOpenInSettings", keepIslandOpenInSettings) } }
     @Published var homeOrder: [HomeModule] { didSet { save("homeOrder", homeOrder.map(\.rawValue)) } }
@@ -197,6 +199,7 @@ final class Settings: ObservableObject {
         clockSeconds = defaults.bool(forKey: "clockSeconds")
         haptics = defaults.bool(forKey: "haptics")
         keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
+        mirrorEnabled = defaults.bool(forKey: "mirrorEnabled")
         // Not set yet: the default shortcut. Empty data: turned off.
         if let data = defaults.data(forKey: "openShortcut") {
             openShortcut = data.isEmpty ? nil : (try? JSONDecoder().decode(KeyCombo.self, from: data)) ?? .default

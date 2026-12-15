@@ -709,6 +709,7 @@ struct FeaturesPane: View {
                 Toggle("Clipboard history", isOn: $settings.clipboardEnabled)
                 Toggle("Notes", isOn: $settings.notesEnabled)
                 Toggle("Shortcuts", isOn: $settings.shortcutsEnabled)
+                Toggle("Mirror: check your camera before a call", isOn: $settings.mirrorEnabled)
             } header: {
                 Text("Tabs")
             } footer: {

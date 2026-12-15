@@ -24,7 +24,8 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>NotchIsland's Dark mode quick action asks System Events to switch between Light and Dark.</string>
-	<key>NSBluetoothAlwaysUsageDescription</key>
+	<key>NSCameraUsageDescription</key><string>NotchIsland's Mirror tab shows your camera so you can check how you look before a call. The picture never leaves your Mac.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
 	<string>NotchIsland reads your AirPods battery levels to show them in the notch when they connect.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>NotchIsland shows your next meeting in the notch, with a Join button for video calls.</string>

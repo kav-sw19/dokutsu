@@ -27,6 +27,7 @@ final class AppState {
     let lyrics = LyricsModel()
     let stats = SystemStats()
     let shortcuts = ShortcutsModel()
+    let mirror = CameraMirror()
     let clipboard = ClipboardMonitor()
 }
 
@@ -294,6 +295,7 @@ struct IslandView: View {
             case .clipboard: 132
             case .notes: 128
             case .shortcuts: 128
+            case .mirror: 158
             }
             // Wide enough for every tab to fit left of the camera.
             let count = CGFloat(IslandTab.enabled(settings).count)

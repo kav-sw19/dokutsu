@@ -63,7 +63,7 @@ enum Activity: Equatable {
 }
 
 enum IslandTab: String, CaseIterable, Hashable {
-    case home, timer, shelf, clipboard, notes, shortcuts
+    case home, timer, shelf, clipboard, notes, shortcuts, mirror
 
     var symbol: String {
         switch self {
@@ -73,6 +73,7 @@ enum IslandTab: String, CaseIterable, Hashable {
         case .clipboard: "doc.on.clipboard.fill"
         case .notes: "note.text"
         case .shortcuts: "bolt.fill"
+        case .mirror: "person.crop.square.fill"
         }
     }
 
@@ -86,6 +87,7 @@ enum IslandTab: String, CaseIterable, Hashable {
             case .clipboard: s.clipboardEnabled
             case .notes: s.notesEnabled
             case .shortcuts: s.shortcutsEnabled
+            case .mirror: s.mirrorEnabled
             default: true
             }
         }

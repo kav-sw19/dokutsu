@@ -36,10 +36,47 @@ nonisolated(unsafe) var interrupted: sig_atomic_t = 0
 
 let replies = inbox.deletingLastPathComponent().appendingPathComponent("replies", isDirectory: true)
 
+/// The terminal this was run from: the tty of the nearest ancestor that has one (hooks run with pipes,
+/// not the tty, so look up the tree), plus the terminal app and tmux pane from the environment.
+let callerLocation: TerminalLocation? = {
+    let ps = Process()
+    ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+    ps.arguments = ["-ax", "-o", "pid=,ppid=,tty="]
+    let pipe = Pipe()
+    ps.standardOutput = pipe
+    ps.standardError = FileHandle.nullDevice
+    var rows: [Int32: (ppid: Int32, tty: String)] = [:]
+    if (try? ps.run()) != nil {
+        let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        ps.waitUntilExit()
+        for line in text.split(separator: "\n") {
+            let f = line.split(separator: " ", omittingEmptySubsequences: true)
+            guard f.count >= 3, let pid = Int32(f[0]), let ppid = Int32(f[1]) else { continue }
+            rows[pid] = (ppid, String(f[2]))
+        }
+    }
+    var pid = getpid()
+    var tty: String?
+    for _ in 0..<12 {
+        guard let row = rows[pid] else { break }
+        if let t = TerminalLocation.ttyName(fromPS: row.tty) { tty = t; break }
+        if row.ppid <= 1 { break }
+        pid = row.ppid
+    }
+    return TerminalLocation.from(environment: ProcessInfo.processInfo.environment, tty: tty)
+}()
+
+func startMessage(id: String, title: String) -> [String: Any] {
+    var msg: [String: Any] = ["type": "start", "id": id, "title": title]
+    if let callerLocation { msg["where"] = callerLocation.json }
+    return msg
+}
+
 /// Posts a question and waits for the notch's answer: "allow", "deny", "terminal" or "timeout".
 func ask(title: String, detail: String?, source: String?, timeout: Double) -> String {
     let id = UUID().uuidString
     var msg: [String: Any] = ["type": "ask", "id": id, "title": title, "timeout": timeout]
+    if let callerLocation { msg["where"] = callerLocation.json }
     if let detail { msg["detail"] = detail }
     if let source { msg["source"] = source }
     signal(SIGINT) { _ in interrupted = 1 }
@@ -101,7 +138,7 @@ case "notify":
 case "start":
     let (pos, _) = parse(args)
     guard let id = pos.first else { fail("start needs an ID") }
-    post(["type": "start", "id": id, "title": pos.dropFirst().joined(separator: " ").isEmpty ? id : pos.dropFirst().joined(separator: " ")])
+    post(startMessage(id: id, title: pos.dropFirst().joined(separator: " ").isEmpty ? id : pos.dropFirst().joined(separator: " ")))
 
 case "done":
     let (pos, opt) = parse(args, flags: ["fail"])
@@ -117,7 +154,7 @@ case "run":
     guard !cmd.isEmpty else { fail("run needs a command") }
     let id = UUID().uuidString
     let title = opt["title"] ?? cmd.joined(separator: " ")
-    post(["type": "start", "id": id, "title": title])
+    post(startMessage(id: id, title: title))
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
     p.arguments = cmd
@@ -147,7 +184,7 @@ case "claude":
     let taskID = "claude-\(session)"
     switch hook["hook_event_name"] as? String {
     case "UserPromptSubmit":
-        post(["type": "start", "id": taskID, "title": "Claude · \(project)"])
+        post(startMessage(id: taskID, title: "Claude · \(project)"))
     case "Stop", "SessionEnd":
         post(["type": "done", "id": taskID, "ok": true])
     case "Notification":

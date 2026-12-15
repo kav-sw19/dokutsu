@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = Updater.shared // starts Sparkle's scheduled checks
         IslandPreview.shared.model = state.model
+        TerminalFocus.onError = { [weak self] message in
+            self?.model.show(.notify(NotifyInfo(title: "Couldn't switch", subtitle: message, symbol: "terminal.fill", color: "orange")), duration: 4)
+        }
         Updater.shared.onUpdateFound = { [weak self] version in
             self?.model.show(.notify(NotifyInfo(title: "Isola \(version) is ready", subtitle: "Update",
                                                 symbol: "arrow.down.circle.fill", color: "blue")), duration: 6)
@@ -281,6 +284,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case let c where c.hasPrefix("settings:"): settingsWindow.show(pane: SettingsPane(rawValue: String(c.dropFirst(9))))
         case "settings-close": settingsWindow.close()
         case "media-sample": state.nowPlaying.injectSample()
+        case "focus-task": if let loc = state.inbox.tasks.last?.location { TerminalFocus.focus(loc) } else { NSLog("Isola: no task location") }
+        case "task-where": NSLog("Isola task-where %@", String(describing: state.inbox.tasks.last?.location))
         case "check-updates": Updater.shared.checkNow()
         case let c where c.hasPrefix("theme:"): settings.themeID = String(c.dropFirst(6))
         case let c where c.hasPrefix("style:"): if let st = ExpandedStyle(rawValue: String(c.dropFirst(6))) { settings.expandedStyle = st }

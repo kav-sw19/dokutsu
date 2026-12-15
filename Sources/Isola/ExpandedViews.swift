@@ -237,8 +237,17 @@ struct ApprovalCard: View {
             }
             HStack(spacing: 6) {
                 Spacer()
-                Button("Terminal") { inbox.answer(request, allow: nil) }.buttonStyle(.plain)
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(style.secondary).padding(.horizontal, 6)
+                // Hand the question back to the terminal, and bring that exact tab forward when we know it.
+                Button {
+                    inbox.answer(request, allow: nil)
+                    if let location = request.location { TerminalFocus.focus(location) }
+                } label: {
+                    Label("Terminal", systemImage: request.location != nil ? "arrow.up.forward.app" : "terminal")
+                        .labelStyle(CompactLabel())
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 11, weight: .medium)).foregroundStyle(style.secondary).padding(.horizontal, 6)
+                .help(request.location != nil ? "Answer in the terminal, and switch to it" : "Answer in the terminal")
                 Button { inbox.answer(request, allow: false) } label: {
                     Text("Deny").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
                         .padding(.horizontal, 12).frame(height: 22).background(Capsule().strokeBorder(Color.red.opacity(0.6)))
@@ -559,17 +568,38 @@ struct DownloadChip: View {
 struct TaskRow: View {
     @Environment(\.islandStyle) private var style
     let task: RunningTask
+    @State private var hover = false
+
+    /// A coding agent's turn (Claude Code), which Esc interrupts. A build or script isn't stopped by Esc.
+    private var isAgent: Bool { task.id.hasPrefix("claude-") }
+
     var body: some View {
         HStack(spacing: 8) {
             Spinner(color: style.accent).frame(width: 12, height: 12)
             Text(task.title).font(.system(size: 12, weight: .medium)).foregroundStyle(style.text).lineLimit(1)
             Spacer()
+            if hover, let location = task.location {
+                if isAgent && location.canSendKeys {
+                    Button { TerminalFocus.sendEscape(location) } label: {
+                        Image(systemName: "stop.circle").font(.system(size: 12)).foregroundStyle(style.secondary)
+                    }
+                    .buttonStyle(.plain).help("Interrupt: press Esc in its terminal")
+                }
+                Button { TerminalFocus.focus(location) } label: {
+                    Image(systemName: "arrow.up.forward.app").font(.system(size: 12)).foregroundStyle(style.secondary)
+                }
+                .buttonStyle(.plain).help("Switch to its terminal")
+            }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(Format.clock(ctx.date.timeIntervalSince(task.started))).font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(style.accent)
             }
         }
         .modifier(RowBackground())
+        .contentShape(Rectangle())
+        .onHover { hover = $0 }
+        .onTapGesture { if let location = task.location { TerminalFocus.focus(location) } }
+        .help(task.location != nil ? "Click to switch to its terminal" : "")
     }
 }
 

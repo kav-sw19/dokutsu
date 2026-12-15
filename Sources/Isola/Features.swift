@@ -235,12 +235,15 @@ struct ApprovalRequest: Identifiable, Equatable {
     var detail: String?
     var source: String?
     var expires: Date
+    /// The asker's terminal tab, to bring forward.
+    var location: TerminalLocation?
 }
 
 struct RunningTask: Identifiable, Equatable {
     var id: String
     var title: String
     var started: Date
+    var location: TerminalLocation?
 }
 
 /// `notchctl` drops one JSON file per message into ~/Library/Application Support/Isola/inbox.
@@ -305,13 +308,16 @@ final class TaskInbox: ObservableObject {
         switch message {
         case let .notify(title, subtitle, symbol, color, duration):
             onNotify?(NotifyInfo(title: title, subtitle: subtitle, symbol: symbol, color: color), duration)
-        case let .start(id, title):
+        case let .start(id, title, location):
+            // The same task starting again (a new prompt in the same session) keeps its original start time.
+            let started = tasks.first { $0.id == id }?.started ?? Date()
             tasks.removeAll { $0.id == id }
-            tasks.append(RunningTask(id: id, title: title, started: Date()))
-        case let .ask(id, title, detail, source, timeout):
+            tasks.append(RunningTask(id: id, title: title, started: started, location: location))
+        case let .ask(id, title, detail, source, timeout, location):
             // Off: no answer is written, so notchctl times out quietly and the terminal asks as usual.
             guard approvalsEnabled else { return }
-            let request = ApprovalRequest(id: id, title: title, detail: detail, source: source, expires: Date().addingTimeInterval(timeout))
+            let request = ApprovalRequest(id: id, title: title, detail: detail, source: source,
+                                          expires: Date().addingTimeInterval(timeout), location: location)
             approvals.removeAll { $0.id == id }
             approvals.append(request)
             NSSound(named: "Tink")?.play()

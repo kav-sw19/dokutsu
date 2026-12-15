@@ -21,11 +21,21 @@ BUILD=$(( $(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$PLIST") + 1 ))
 
 ./scripts/package.sh
 DMG=build/Isola.dmg
-SIG=$("$BIN/sign_update" --account isola "$DMG")   # sparkle:edSignature="…" length="…"
+# Sparkle installs from the disk image. BRIDGE=1 (0.3.3 only) instead ships a zip whose app folder keeps the
+# old name, which is how installs from before the rename (named NotchIsland) find the update.
+ARCHIVE=$DMG; ASSET=Isola.dmg
+if [ "${BRIDGE:-0}" = 1 ]; then
+    rm -rf build/bridge && mkdir build/bridge && ditto build/universal/Isola.app build/bridge/NotchIsland.app
+    (cd build/bridge && ditto -c -k --keepParent NotchIsland.app ../Isola-update.zip)
+    ARCHIVE=build/Isola-update.zip; ASSET=Isola-update.zip
+fi
+SIG=$("$BIN/sign_update" --account isola "$ARCHIVE")   # sparkle:edSignature="…" length="…"
 
-python3 - "$VERSION" "$BUILD" "$NOTES" "$SIG" "$REPO" <<'PY'
+python3 - "$VERSION" "$BUILD" "$NOTES" "$SIG" "$REPO" "$ASSET" "${BRIDGE:-0}" <<'PY'
 import sys, re, html, email.utils
-version, build, notes, sig, repo = sys.argv[1:]
+version, build, notes, sig, repo, asset, bridge = sys.argv[1:]
+# Builds from before the rename (4 and below) can't install a normal update; Sparkle sends them to the download page.
+min_auto = "" if bridge == "1" else "      <sparkle:minimumAutoupdateVersion>5</sparkle:minimumAutoupdateVersion>\n"
 lines = [l.strip() for l in open(notes) if l.strip()]
 # Minimal Markdown: "- item" bullets and plain paragraphs, with **bold**.
 def inline(t): return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(t))
@@ -44,8 +54,8 @@ item = f"""    <item>
       <sparkle:version>{build}</sparkle:version>
       <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[{"".join(body)}]]></description>
-      <enclosure url="https://github.com/{repo}/releases/download/v{version}/Isola.dmg" {sig} type="application/octet-stream"/>
+{min_auto}      <description><![CDATA[{"".join(body)}]]></description>
+      <enclosure url="https://github.com/{repo}/releases/download/v{version}/{asset}" {sig} type="application/octet-stream"/>
     </item>
 """
 s = open("appcast.xml").read()
@@ -68,7 +78,7 @@ Next, in this order:
   git add Resources/Info.plist appcast.xml && git commit -m "chore(release): $VERSION"
   git tag v$VERSION && git push origin v$VERSION
   gh release create v$VERSION --repo $REPO --verify-tag --title "Isola $VERSION" \\
-     --notes-file "$NOTES" build/Isola.dmg build/Isola.dmg.sha256 $( [ -f build/Isola.mp4 ] && echo build/Isola.mp4 )
+     --notes-file "$NOTES" build/Isola.dmg build/Isola.dmg.sha256 $( [ -f build/Isola.mp4 ] && echo build/Isola.mp4 ) $( [ "${BRIDGE:-0}" = 1 ] && echo build/Isola-update.zip )
   git push        # publishes appcast.xml: Sparkle users are offered the update from here
   (cd ../homebrew-tap && git commit -am "isola $VERSION" && git push)
 Push appcast.xml only after the release assets are uploaded, or Sparkle will offer a missing download.

@@ -8,6 +8,7 @@ enum Migration {
     private static let doneKey = "migratedFromNotchIsland"
 
     static func run() {
+        renameOldBundle()
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: doneKey) else { return }
         defer { defaults.set(true, forKey: doneKey) }
@@ -26,5 +27,22 @@ enum Migration {
         if FileManager.default.fileExists(atPath: from.path), !FileManager.default.fileExists(atPath: to.path) {
             try? FileManager.default.moveItem(at: from, to: to)
         }
+    }
+
+    /// An update installed over the old app keeps its folder name (NotchIsland.app). Rename it to Isola.app and
+    /// start again from there, so Finder, Spotlight and Launchpad show the new name.
+    private static func renameOldBundle() {
+        let current = Bundle.main.bundleURL
+        guard current.lastPathComponent == "NotchIsland.app" else { return }
+        let target = current.deletingLastPathComponent().appendingPathComponent("Isola.app")
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: target.path), fm.isWritableFile(atPath: current.deletingLastPathComponent().path),
+              (try? fm.moveItem(at: current, to: target)) != nil else { return }
+        // The running copy keeps working from its open files; open the renamed one and quit this.
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", target.path]
+        try? relaunch.run()
+        exit(0)
     }
 }

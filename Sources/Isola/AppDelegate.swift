@@ -31,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = Updater.shared // starts Sparkle's scheduled checks
         IslandPreview.shared.model = state.model
+        Updater.shared.onUpdateFound = { [weak self] version in
+            self?.model.show(.notify(NotifyInfo(title: "Isola \(version) is ready", subtitle: "Update",
+                                                symbol: "arrow.down.circle.fill", color: "blue")), duration: 6)
+        }
         HotKey.shared.onPress = { [weak self] in self?.island?.toggleFromKeyboard() }
         island = IslandPanelController(state: state)
         HotKey.shared.register(settings.openShortcut)

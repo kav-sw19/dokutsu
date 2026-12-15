@@ -2,7 +2,9 @@
 
 [Installation & compatibility](../README.md#install) · [Customisation](#make-it-yours) · [CLI](#notchctl) · [Claude Code](#claude-code) · [Troubleshooting](#troubleshooting)
 
-Hover over or click the top centre of your display. Click the cog on the right to open Settings. The menu bar capsule also opens Settings and lets you quit.
+Hover over or click the top centre of your display. Click the cog on the right to open Settings. The menu bar capsule, or opening the app again from Applications, also opens it.
+
+Settings has seven sections, each with a one-line description in the sidebar: **Start** (presets and the basics), **Look**, **Home**, **Features**, **Pop-ups**, **Behaviour** and **Developer**. While Settings is in front, the island stays open so changes show on the notch as you make them. The bar along the bottom switches the preview between the open and closed island, or turns it off. On the Pop-ups page, **Show** plays an example of each pop-up.
 
 ## Tabs
 
@@ -81,7 +83,7 @@ notchctl notify "Hello from Terminal" --subtitle "Ready" --color green
 notchctl run -- sleep 3
 ```
 
-The alias lasts for this shell only. To use the command in other shells, use **Settings → Advanced → notchctl → Copy** and run the copied command. It creates a symlink in `~/.local/bin`; make sure that directory is on your PATH. If a link already exists, inspect it before replacing anything.
+The alias lasts for this shell only. To use the command in other shells, use **Settings → Developer → notchctl → Copy** and run the copied command. It creates a symlink in `~/.local/bin`; make sure that directory is on your PATH. If a link already exists, inspect it before replacing anything.
 
 ```bash
 notchctl run -- swift test       # returns the test command’s exit status
@@ -91,14 +93,14 @@ notchctl ask "Continue?"         # 0 allow, 1 deny, 2 no answer
 notchctl --help
 ```
 
-Enable **Settings → Island → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/NotchIsland/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
+Enable **Settings → Features → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/NotchIsland/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
 
 ## Claude Code
 
 ![Sample Claude Code permission request with Deny and Allow](images/approvals.png)
 
-1. Put NotchIsland in its permanent location. Enable **Settings → Island → Claude Code approvals**.
-2. Choose **Settings → Advanced → Copy hooks**. Back up your existing `~/.claude/settings.json` and merge the copied hooks into it. Keep existing entries. The hooks use the bundled executable’s full path, so no PATH change is needed.
+1. Put NotchIsland in its permanent location. Enable **Settings → Features → Claude Code approvals**.
+2. Choose **Settings → Developer → Copy hooks**. Back up your existing `~/.claude/settings.json` and merge the copied hooks into it. Keep existing entries. The hooks use the bundled executable’s full path, so no PATH change is needed.
 3. Start a new Claude Code session. The island can now show activity, notifications and permission requests. Review the full command in your terminal if the compact view is shortened.
 
 Choose **Deny** or **Allow** on the island. **Terminal** or a 60-second timeout returns the decision to Claude Code. Remove the added hooks before moving or deleting the app.
@@ -107,7 +109,7 @@ Choose **Deny** or **Allow** on the island. **Terminal** or a 60-second timeout 
 
 - **Nothing in the Dock?** That’s expected. Look for the menu bar capsule. Check the built-in screen first if you have several displays. Exit full screen, then click at the top centre.
 - **Two volume indicators?** Check Accessibility under System Settings → Privacy & Security and enable the replacement in Settings → Pop-ups. Outputs without software volume controls may leave the keys to macOS.
-- **No music or lyrics?** Start playback in an app that publishes Now Playing metadata. Check Settings → Island. Music relies on a private macOS interface, a bundled bridge and the system Perl runtime. macOS updates can break it. Lyrics also need an internet connection and a matching timed track.
+- **No music or lyrics?** Start playback in an app that publishes Now Playing metadata. Check Settings → Features. Music relies on a private macOS interface, a bundled bridge and the system Perl runtime. macOS updates can break it. Lyrics also need an internet connection and a matching timed track.
 - **No Join button?** Check Calendar access, then the event URL, location and notes for a supported meeting link.
 - **Permissions changed after an update?** An ad-hoc build can be treated as a new app. Recheck only the permissions you want under Privacy & Security.
 - **Removing the app?** Remove any hooks and CLI link you added, disable Launch at login, quit via the menu bar and move the app to the Bin. This leaves preferences, saved notes, pins and local support files in your account. Clearing the Shelf does not delete the original files.

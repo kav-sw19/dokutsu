@@ -1,11 +1,16 @@
 import AppKit
+import Combine
 import SwiftUI
 
-/// The settings window, opened from the menu bar item.
+/// The settings window, opened from the cog, the menu bar item or by opening the app again.
 final class SettingsWindowController {
     private var window: NSWindow?
     private var closeObserver: NSObjectProtocol?
+    private var focusObservers: [NSObjectProtocol] = []
+    private var paneObserver: AnyCancellable?
     private var lastReopen = Date.distantPast
+
+    func close() { window?.close() }
 
     func show(pane: SettingsPane? = nil) {
         if let pane { SettingsNavigation.shared.pane = pane }
@@ -13,20 +18,35 @@ final class SettingsWindowController {
             let host = NSHostingController(rootView: SettingsView(settings: .shared))
             let w = NSWindow(contentViewController: host)
             w.title = "NotchIsland"
-            w.styleMask = [.titled, .closable, .fullSizeContentView]
+            w.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
             w.isReleasedWhenClosed = false
-            w.setContentSize(NSSize(width: 780, height: 600))
-            w.center()
+            w.setContentSize(NSSize(width: 820, height: 620))
+            place(w)
             window = w
-            // Back to a menu bar-only app once Settings closes.
             closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+                IslandPreview.shared.end()
+                // Back to a menu bar-only app once Settings closes.
                 NSApp.setActivationPolicy(.accessory)
             }
+            // Let the island go while you're in another app; hold it again when you come back.
+            let center = NotificationCenter.default
+            focusObservers = [
+                center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak w] _ in
+                    if w?.isVisible == true { IslandPreview.shared.resume() }
+                },
+                center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in IslandPreview.shared.pause() },
+            ]
+            // The island follows the pane: open for looks and layout, closed for pop-ups.
+            paneObserver = SettingsNavigation.shared.$pane.sink { [weak self] pane in
+                IslandPreview.shared.follow(pane ?? .start)
+                self?.window?.title = (pane ?? .start).label
+            }
         }
-        // The split view sets the title as panes change; set it for the first one too.
-        window?.title = (SettingsNavigation.shared.pane ?? .general).label
+        IslandPreview.shared.begin()
+        IslandPreview.shared.follow(SettingsNavigation.shared.pane ?? .start)
+        window?.title = (SettingsNavigation.shared.pane ?? .start).label
         // A menu bar-only app is often refused focus, which leaves the window inactive: grey switches and
         // sidebar. While Settings is open, be a regular app (Dock icon, ⌘-Tab) so it can become active.
         NSApp.setActivationPolicy(.regular)
@@ -42,63 +62,159 @@ final class SettingsWindowController {
             NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
         }
     }
+
+    /// Centred, but below the open island so the live preview isn't covered.
+    private func place(_ w: NSWindow) {
+        w.center()
+        guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        let maxTop = screen.frame.maxY - 340
+        var frame = w.frame
+        frame.origin.x = screen.frame.midX - frame.width / 2
+        if frame.maxY > maxTop { frame.origin.y = max(visible.minY, maxTop - frame.height) }
+        w.setFrame(frame, display: false)
+    }
 }
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, appearance, home, island, popups, advanced
+    case start, look, home, features, popups, behaviour, developer
     var id: String { rawValue }
-    var label: String { self == .popups ? "Pop-ups" : rawValue.capitalized }
-    var symbol: String {
+
+    var label: String {
         switch self {
-        case .general: "gearshape"
-        case .appearance: "paintpalette"
-        case .home: "house"
-        case .island: "capsule.tophalf.filled"
-        case .popups: "bell.badge"
-        case .advanced: "wrench.and.screwdriver"
+        case .start: "Start"
+        case .look: "Look"
+        case .home: "Home"
+        case .features: "Features"
+        case .popups: "Pop-ups"
+        case .behaviour: "Behaviour"
+        case .developer: "Developer"
         }
     }
+
+    /// One line under the name in the sidebar, so you know where things are before you click.
+    var subtitle: String {
+        switch self {
+        case .start: "Presets and the basics"
+        case .look: "Theme, shape and size"
+        case .home: "What shows when it opens"
+        case .features: "Music, tabs and activities"
+        case .popups: "Short alerts on the notch"
+        case .behaviour: "Opening, full screen, privacy"
+        case .developer: "notchctl, Claude Code, reset"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .start: "sparkles"
+        case .look: "paintpalette"
+        case .home: "house"
+        case .features: "square.grid.2x2"
+        case .popups: "bell.badge"
+        case .behaviour: "cursorarrow.motionlines"
+        case .developer: "chevron.left.forwardslash.chevron.right"
+        }
+    }
+
+    /// Whether the live preview shows the open island (true) or the closed one, where pop-ups appear.
+    var previewsOpenIsland: Bool { self != .popups }
 }
 
 /// Which pane is showing; shared so the window can be opened on a given pane.
 final class SettingsNavigation: ObservableObject {
     static let shared = SettingsNavigation()
-    @Published var pane: SettingsPane? = .general
+    @Published var pane: SettingsPane? = .start
 }
 
 struct SettingsView: View {
     @ObservedObject var settings: Settings
     @ObservedObject private var nav = SettingsNavigation.shared
-    private var pane: SettingsPane? { nav.pane }
+    private var pane: SettingsPane { nav.pane ?? .start }
 
     var body: some View {
         NavigationSplitView {
             List(SettingsPane.allCases, selection: $nav.pane) { p in
-                Label(p.label, systemImage: p.symbol).tag(p)
-            }
-            .navigationSplitViewColumnWidth(170)
-        } detail: {
-            Group {
-                switch pane ?? .general {
-                case .general: GeneralPane(settings: settings)
-                case .appearance: AppearancePane(settings: settings)
-                case .home: HomePane(settings: settings)
-                case .island: IslandPane(settings: settings)
-                case .popups: PopupsPane(settings: settings)
-                case .advanced: AdvancedPane(settings: settings)
+                HStack(spacing: 10) {
+                    Image(systemName: p.symbol).font(.system(size: 14)).frame(width: 20).foregroundStyle(Color.accentColor)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(p.label)
+                        Text(p.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
+                .padding(.vertical, 3)
+                .tag(p)
             }
-            .formStyle(.grouped)
-            .navigationTitle((pane ?? .general).label)
+            .navigationSplitViewColumnWidth(214)
+        } detail: {
+            VStack(spacing: 0) {
+                Group {
+                    switch pane {
+                    case .start: StartPane(settings: settings)
+                    case .look: LookPane(settings: settings)
+                    case .home: HomePane(settings: settings)
+                    case .features: FeaturesPane(settings: settings)
+                    case .popups: PopupsPane(settings: settings)
+                    case .behaviour: BehaviourPane(settings: settings)
+                    case .developer: DeveloperPane(settings: settings)
+                    }
+                }
+                .formStyle(.grouped)
+                PreviewBar(settings: settings, preview: .shared)
+            }
+            .navigationTitle(pane.label)
         }
-        .frame(width: 780, height: 600)
+        .frame(width: 820, height: 620)
     }
 }
 
-// MARK: - General
-
-struct GeneralPane: View {
+/// Along the bottom of every pane: the live preview switch and what the island is showing.
+struct PreviewBar: View {
     @ObservedObject var settings: Settings
+    @ObservedObject var preview: IslandPreview
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Toggle(isOn: Binding(get: { settings.keepIslandOpenInSettings }, set: { on in
+                settings.keepIslandOpenInSettings = on
+                on ? preview.begin() : preview.end()
+            })) {
+                Text("Preview on the notch").font(.callout)
+            }
+            .toggleStyle(.switch).controlSize(.small)
+            .help("Keeps the island open while Settings is open, so you see each change on the notch as you make it.")
+            Spacer()
+            if settings.keepIslandOpenInSettings {
+                Text("Showing").font(.callout).foregroundStyle(.secondary)
+                Picker("Showing", selection: $preview.open) {
+                    Text("Open").tag(true)
+                    Text("Closed").tag(false)
+                }
+                .labelsHidden().pickerStyle(.segmented).frame(width: 140)
+            } else {
+                Text("Hover over the notch to see your changes").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+}
+
+/// A short line at the top of a pane saying what it's for.
+struct PaneIntro: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+    }
+}
+
+// MARK: - Start
+
+struct StartPane: View {
+    @ObservedObject var settings: Settings
+    private let nav = SettingsNavigation.shared
 
     var body: some View {
         Form {
@@ -110,32 +226,83 @@ struct GeneralPane: View {
                 }
                 .padding(.vertical, 4)
                 if settings.preset == .custom {
-                    Label("Custom: you've changed switches since picking a preset. Pick one above to reset them.", systemImage: Preset.custom.symbol)
+                    Label("Custom: you've changed switches since picking one. Pick one above to start again.", systemImage: Preset.custom.symbol)
                         .font(.callout).foregroundStyle(.secondary)
                 }
             } header: {
-                Text("How much should the island do?")
+                StepHeader(number: 1, title: "How much should the island do?")
             }
-            Section("Behaviour") {
-                Toggle("Open on hover", isOn: $settings.expandOnHover)
-                LabeledContent("Hover delay") {
-                    HStack {
-                        Slider(value: $settings.hoverDelay, in: 0.05...0.6, step: 0.05).frame(width: 180)
-                        Text("\(Int(settings.hoverDelay * 1000)) ms").monospacedDigit().foregroundStyle(.secondary).frame(width: 56, alignment: .trailing)
-                    }
-                }
-                .disabled(!settings.expandOnHover)
-                Toggle("Quiet while an app is full screen", isOn: $settings.quietInFullScreen)
-                Toggle("Trackpad haptics on island buttons", isOn: $settings.haptics)
-                Toggle("Show seconds on the clock", isOn: $settings.clockSeconds)
+
+            Section {
+                ThemeStrip(settings: settings)
+                Button("More themes, shapes and sizes…") { nav.pane = .look }.buttonStyle(.link)
+            } header: {
+                StepHeader(number: 2, title: "Pick a look")
+            }
+
+            Section {
+                ShortcutRow(symbol: "house", title: "Arrange the Home tab", detail: "Music, meetings, timer, quick actions and more, in your order") { nav.pane = .home }
+                ShortcutRow(symbol: "square.grid.2x2", title: "Turn tabs and features on or off", detail: "Shelf, clipboard, notes, Shortcuts, lyrics") { nav.pane = .features }
+                ShortcutRow(symbol: "bell.badge", title: "Choose your pop-ups", detail: "Volume, AirPods, charger, downloads…") { nav.pane = .popups }
+            } header: {
+                StepHeader(number: 3, title: "Choose what you see")
+            }
+
+            Section("Basics") {
                 Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
-            }
-            Section("Screen") {
-                Toggle("Round the bottom screen corners", isOn: $settings.roundedCorners)
-                Toggle("Hide the island from screenshots and screen sharing", isOn: $settings.hideFromCapture)
+                Toggle("Open when the pointer rests on the notch", isOn: $settings.expandOnHover)
             }
             UpdatesSection(updater: .shared)
         }
+    }
+}
+
+struct StepHeader: View {
+    let number: Int
+    let title: String
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(number)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 18, height: 18).background(Circle().fill(Color.accentColor))
+            Text(title).font(.headline).foregroundStyle(.primary)
+        }
+    }
+}
+
+/// A row that takes you to another pane.
+struct ShortcutRow: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).frame(width: 22).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The first few themes in one row, for the Start pane.
+struct ThemeStrip: View {
+    @ObservedObject var settings: Settings
+    var body: some View {
+        let themes = Array(settings.allThemes.prefix(5))
+        HStack(spacing: 10) {
+            ForEach(themes) { theme in
+                ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -154,6 +321,37 @@ struct UpdatesSection: View {
                 if let last = updater.lastCheck {
                     Text("Last checked \(last.formatted(.relative(presentation: .named)))")
                 }
+            }
+        }
+    }
+}
+
+// MARK: - Behaviour
+
+struct BehaviourPane: View {
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        Form {
+            Section("Opening the island") {
+                Toggle("Open when the pointer rests on the notch", isOn: $settings.expandOnHover)
+                LabeledContent("Wait before opening") {
+                    HStack {
+                        Slider(value: $settings.hoverDelay, in: 0.05...0.6, step: 0.05).frame(width: 180)
+                        Text("\(Int(settings.hoverDelay * 1000)) ms").monospacedDigit().foregroundStyle(.secondary).frame(width: 56, alignment: .trailing)
+                    }
+                }
+                .disabled(!settings.expandOnHover)
+                Text("You can always click the notch to open it.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section("While you work") {
+                Toggle("Stay quiet while an app is full screen", isOn: $settings.quietInFullScreen)
+                Toggle("Trackpad haptics on island buttons", isOn: $settings.haptics)
+                Toggle("Show seconds on the clock", isOn: $settings.clockSeconds)
+            }
+            Section("Screen and privacy") {
+                Toggle("Round the bottom corners of the screen", isOn: $settings.roundedCorners)
+                Toggle("Hide the island from screenshots and screen sharing", isOn: $settings.hideFromCapture)
             }
         }
     }
@@ -182,19 +380,23 @@ struct PresetCard: View {
     }
 }
 
-// MARK: - Appearance
+// MARK: - Look
 
-struct AppearancePane: View {
+struct LookPane: View {
     @ObservedObject var settings: Settings
+    @ObservedObject private var preview = IslandPreview.shared
+    @State private var more = false
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
 
     var body: some View {
         Form {
-            Section {
-                ThemePreview().environment(\.islandStyle, settings.style).fontDesign(settings.style.fontDesign)
-                    .frame(maxWidth: .infinity).padding(.vertical, 8)
+            if !settings.keepIslandOpenInSettings {
+                Section {
+                    ThemePreview().environment(\.islandStyle, settings.style).fontDesign(settings.style.fontDesign)
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
             }
-            Section("Theme") {
+            Section {
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(settings.allThemes) { theme in
                         ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
@@ -209,57 +411,48 @@ struct AppearancePane: View {
                                 .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).foregroundStyle(.secondary)
                                 .overlay(Image(systemName: "plus").font(.title3).foregroundStyle(.secondary))
                                 .frame(height: 58)
-                            Text("New from current").font(.caption).foregroundStyle(.secondary)
+                            Text("Make your own").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     .buttonStyle(.plain)
+                    .help("Copies the current theme so you can change its colours")
                 }
                 .padding(.vertical, 4)
+            } header: {
+                Text("Theme")
+            } footer: {
+                Text("Right-click a theme to duplicate it.").font(.caption).foregroundStyle(.secondary)
             }
             if !settings.theme.builtIn {
                 ThemeEditor(settings: settings, theme: settings.theme)
             }
-            Section("Details") {
-                LabeledContent("Accent") {
-                    HStack {
-                        Picker("", selection: Binding(get: { settings.accentHex.isEmpty ? "theme" : "custom" },
-                                                      set: { settings.accentHex = $0 == "theme" ? "" : (settings.accentHex.isEmpty ? "FF375F" : settings.accentHex) })) {
-                            Text("Theme's").tag("theme")
-                            Text("Custom").tag("custom")
+            Section("Shape and size") {
+                ChoiceRow(title: "When open", selection: $settings.expandedStyle, blurb: settings.expandedStyle.blurb) { $0.label }
+                    .onChange(of: settings.expandedStyle) { preview.open = true }
+                ChoiceRow(title: "When closed", selection: $settings.collapsedLook, blurb: settings.collapsedLook.blurb) { $0.label }
+                    .onChange(of: settings.collapsedLook) { preview.open = false }
+                ChoiceRow(title: "Size", selection: $settings.islandSize, blurb: nil) { $0.label }
+                    .onChange(of: settings.islandSize) { preview.open = true }
+            }
+            Section {
+                DisclosureGroup("Accent colour, font and motion", isExpanded: $more) {
+                    LabeledContent("Accent") {
+                        HStack {
+                            Picker("", selection: Binding(get: { settings.accentHex.isEmpty ? "theme" : "custom" },
+                                                          set: { settings.accentHex = $0 == "theme" ? "" : (settings.accentHex.isEmpty ? "FF375F" : settings.accentHex) })) {
+                                Text("Theme's").tag("theme")
+                                Text("Custom").tag("custom")
+                            }
+                            .labelsHidden().pickerStyle(.segmented).frame(width: 160)
+                            if !settings.accentHex.isEmpty {
+                                ColorPicker("", selection: Binding(get: { RGBA(hex: settings.accentHex).color },
+                                                                   set: { settings.accentHex = Self.hex(RGBA($0)) }), supportsOpacity: false)
+                                    .labelsHidden()
+                            }
                         }
-                        .labelsHidden().pickerStyle(.segmented).frame(width: 160)
-                        if !settings.accentHex.isEmpty {
-                            ColorPicker("", selection: Binding(get: { RGBA(hex: settings.accentHex).color },
-                                                               set: { settings.accentHex = Self.hex(RGBA($0)) }), supportsOpacity: false)
-                                .labelsHidden()
-                        }
                     }
-                }
-                Picker("Font", selection: $settings.fontStyle) {
-                    ForEach(FontStyle.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Picker("Size", selection: $settings.islandSize) {
-                    ForEach(IslandSize.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Picker("Motion", selection: $settings.motion) {
-                    ForEach(MotionFeel.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                VStack(alignment: .leading, spacing: 4) {
-                    Picker("Open island", selection: $settings.expandedStyle) {
-                        ForEach(ExpandedStyle.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    Text(settings.expandedStyle.blurb).font(.caption).foregroundStyle(.secondary)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Picker("Collapsed island", selection: $settings.collapsedLook) {
-                        ForEach(CollapsedLook.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    Text(settings.collapsedLook.blurb).font(.caption).foregroundStyle(.secondary)
+                    ChoiceRow(title: "Font", selection: $settings.fontStyle, blurb: nil) { $0.label }
+                    ChoiceRow(title: "Motion", selection: $settings.motion, blurb: nil) { $0.label }
                 }
             }
         }
@@ -487,34 +680,43 @@ struct HomePane: View {
     }
 }
 
-// MARK: - Island
+// MARK: - Features
 
-struct IslandPane: View {
+struct FeaturesPane: View {
     @ObservedObject var settings: Settings
 
     var body: some View {
         Form {
-            Section("Music") {
-                Toggle("Now Playing", isOn: $settings.nowPlayingEnabled)
+            Section {
+                Toggle("Show what's playing", isOn: $settings.nowPlayingEnabled)
                 Toggle("Synced lyrics", isOn: $settings.lyricsEnabled).disabled(!settings.nowPlayingEnabled)
-                Toggle("Show the current lyric in the collapsed island", isOn: $settings.collapsedLyrics)
+                Toggle("Show the current lyric on the closed island", isOn: $settings.collapsedLyrics)
                     .disabled(!settings.nowPlayingEnabled || !settings.lyricsEnabled)
-                Toggle("Scroll for volume, swipe the player to skip", isOn: $settings.scrollGestures)
+                Toggle("Scroll over the island for volume, swipe to skip", isOn: $settings.scrollGestures)
+            } header: {
+                Text("Music")
+            } footer: {
+                Text("Lyrics look up the song and artist on lrclib.net.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("Home tab") {
-                Button("Arrange the Home tab…") { SettingsNavigation.shared.pane = .home }
-            }
-            Section("Tabs") {
+            Section {
                 Toggle("Shelf: drop files on the notch", isOn: $settings.shelfEnabled)
                 Toggle("Clipboard history", isOn: $settings.clipboardEnabled)
                 Toggle("Notes", isOn: $settings.notesEnabled)
                 Toggle("Shortcuts", isOn: $settings.shortcutsEnabled)
+            } header: {
+                Text("Tabs")
+            } footer: {
+                Text("Each one adds a tab along the top of the open island.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("Live activities") {
-                Toggle("Mic and camera dots", isOn: $settings.privacyDots)
+            Section {
+                Toggle("Mic and camera in use", isOn: $settings.privacyDots)
                 Toggle("New screenshots, ready to drag", isOn: $settings.screenshotShelf)
                 Toggle("USB drives, with Eject", isOn: $settings.driveEject)
                 Toggle("Claude Code approvals", isOn: $settings.agentApprovals)
+            } header: {
+                Text("Live activities")
+            } footer: {
+                Text("These stay on the closed island while they last. Timers and running tasks always show.").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -522,17 +724,36 @@ struct IslandPane: View {
 
 // MARK: - Pop-ups
 
+/// A pop-up switch with a button that shows an example on the notch.
+struct PopupRow: View {
+    let title: String
+    @Binding var isOn: Bool
+    let sample: IslandPreview.Sample
+
+    var body: some View {
+        HStack {
+            Toggle(title, isOn: $isOn)
+            Button("Show") { IslandPreview.shared.show(sample) }
+                .controlSize(.small)
+                .help("Show an example on the notch")
+        }
+    }
+}
+
 struct PopupsPane: View {
     @ObservedObject var settings: Settings
 
     var body: some View {
         Form {
+            Section {
+                PaneIntro(text: "Pop-ups appear on the closed island for a moment when something changes. Press Show to see one on your notch.")
+            }
             Section("Keys") {
-                Toggle("Volume", isOn: $settings.showVolumeHUD)
-                Toggle("Brightness", isOn: $settings.showBrightnessHUD)
-                Toggle("Hide Apple's volume and brightness pop-ups", isOn: $settings.replaceSystemHUD)
+                PopupRow(title: "Volume", isOn: $settings.showVolumeHUD, sample: .volume)
+                PopupRow(title: "Brightness", isOn: $settings.showBrightnessHUD, sample: .brightness)
+                PopupRow(title: "Caps Lock", isOn: $settings.showCapsLockHUD, sample: .capsLock)
+                Toggle("Hide Apple's own volume and brightness pop-ups", isOn: $settings.replaceSystemHUD)
                     .disabled(!settings.showVolumeHUD && !settings.showBrightnessHUD)
-                Toggle("Caps Lock", isOn: $settings.showCapsLockHUD)
                 if (settings.showCapsLockHUD || settings.replaceSystemHUD) && !AXIsProcessTrusted() {
                     HStack {
                         Label("These need Accessibility access.", systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
@@ -545,26 +766,29 @@ struct PopupsPane: View {
                 }
             }
             Section("Devices") {
-                Toggle("AirPods connected", isOn: $settings.showAirPodsHUD)
-                Toggle("Charger plugged in or out", isOn: $settings.chargerHUD)
-                Picker("Say when charged to", selection: $settings.fullChargeLevel) {
-                    Text("Off").tag(0)
-                    ForEach([80, 85, 90, 95, 100], id: \.self) { Text("\($0)%").tag($0) }
+                PopupRow(title: "AirPods connected", isOn: $settings.showAirPodsHUD, sample: .airPods)
+                PopupRow(title: "Charger plugged in or out", isOn: $settings.chargerHUD, sample: .charger)
+                HStack {
+                    Picker("Say when charged to", selection: $settings.fullChargeLevel) {
+                        Text("Off").tag(0)
+                        ForEach([80, 85, 90, 95, 100], id: \.self) { Text("\($0)%").tag($0) }
+                    }
+                    Button("Show") { IslandPreview.shared.show(.charged) }.controlSize(.small)
                 }
             }
             Section("Everything else") {
-                Toggle("Something copied", isOn: $settings.clipboardHUD).disabled(!settings.clipboardEnabled)
-                Toggle("Download finished", isOn: $settings.downloadsHUD)
-                Toggle("Network and VPN changes", isOn: $settings.networkHUD)
-                Toggle("Focus on or off", isOn: $settings.showFocusHUD)
+                PopupRow(title: "Something copied", isOn: $settings.clipboardHUD, sample: .copied).disabled(!settings.clipboardEnabled)
+                PopupRow(title: "Download finished", isOn: $settings.downloadsHUD, sample: .download)
+                PopupRow(title: "Network and VPN changes", isOn: $settings.networkHUD, sample: .network)
+                PopupRow(title: "Focus on or off", isOn: $settings.showFocusHUD, sample: .focus)
             }
         }
     }
 }
 
-// MARK: - Advanced
+// MARK: - Developer
 
-struct AdvancedPane: View {
+struct DeveloperPane: View {
     @ObservedObject var settings: Settings
     @State private var copied = false
     @State private var copiedHooks = false
@@ -637,6 +861,24 @@ struct AdvancedPane: View {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")
                 Link("github.com/kav-sw19/notch-island", destination: URL(string: "https://github.com/kav-sw19/notch-island")!)
             }
+        }
+    }
+}
+
+/// A labelled segmented choice with an optional line explaining the selected option.
+struct ChoiceRow<Value: Hashable & CaseIterable & Identifiable>: View where Value.AllCases: RandomAccessCollection {
+    let title: String
+    @Binding var selection: Value
+    let blurb: String?
+    let label: (Value) -> String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker(title, selection: $selection) {
+                ForEach(Value.allCases) { Text(label($0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if let blurb { Text(blurb).font(.caption).foregroundStyle(.secondary) }
         }
     }
 }

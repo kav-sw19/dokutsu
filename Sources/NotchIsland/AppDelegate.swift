@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = Updater.shared // starts Sparkle's scheduled checks
+        IslandPreview.shared.model = state.model
         island = IslandPanelController(state: state)
         corners = ScreenCorners()
         statusMenu = StatusMenu { [weak self] in self?.settingsWindow.show() }
@@ -255,7 +256,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.show(.color(hex), duration: 4)
         case "outputs": state.quick.refreshOutputs(); NSLog("NotchIsland outputs %@ current %d", state.quick.outputs.map(\.name).joined(separator: ", "), state.quick.currentOutput)
         case let c where c.hasPrefix("settings:"): settingsWindow.show(pane: SettingsPane(rawValue: String(c.dropFirst(9))))
-        case "settings-close": NSApp.windows.first { $0.title == "NotchIsland" }?.close()
+        case "settings-close": settingsWindow.close()
+        case "check-updates": Updater.shared.checkNow()
         case let c where c.hasPrefix("theme:"): settings.themeID = String(c.dropFirst(6))
         case let c where c.hasPrefix("style:"): if let st = ExpandedStyle(rawValue: String(c.dropFirst(6))) { settings.expandedStyle = st }
         case let c where c.hasPrefix("look:"): if let l = CollapsedLook(rawValue: String(c.dropFirst(5))) { settings.collapsedLook = l }

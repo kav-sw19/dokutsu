@@ -18,7 +18,7 @@ macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · �
 
 1. [Download **NotchIsland.dmg**](https://github.com/kav-sw19/notch-island/releases/latest/download/NotchIsland.dmg), open it and drag **NotchIsland** to **Applications**. Eject the disk image.
 2. Open **NotchIsland** from Applications. There’s no Dock icon. **Hover over the top centre of your screen** or click there to open the island.
-3. Click the **cog on the right → General**. Pick **Minimal** for music and a few indicators, **Normal** for everyday tools, or **Advanced** for Notes, Shortcuts, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
+3. Click the **cog on the right**. Settings opens on **Start**, and the island stays open above it so you see every change as you make it. Pick **Minimal** for music and a few indicators, **Normal** for everyday tools, or **Advanced** for Notes, Shortcuts, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
 
 > [!IMPORTANT]
 > The app is ad-hoc signed, **not notarised by Apple**. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/notch-island/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
@@ -55,8 +55,8 @@ macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · �
 
 The default **Normal** preset enables clipboard history and synced lyrics. Some permission prompts can appear at first launch. You can decline them and still use the other tools.
 
-- **Clipboard:** the last 20 unpinned copies stay in memory. Known sensitive pasteboard markers are skipped, but unmarked secrets can still appear. Turn off **Settings → Island → Clipboard history** if you don’t want this. Notes, pins and Shelf paths are saved locally.
-- **Lyrics:** song and artist names, plus album and duration when available, are sent to [LRCLIB](https://lrclib.net/) for matching. Turn off **Settings → Island → Synced lyrics** to stop lookups. Now Playing uses private macOS APIs and may break after an OS update.
+- **Clipboard:** the last 20 unpinned copies stay in memory. Known sensitive pasteboard markers are skipped, but unmarked secrets can still appear. Turn off **Settings → Features → Clipboard history** if you don’t want this. Notes, pins and Shelf paths are saved locally.
+- **Lyrics:** song and artist names, plus album and duration when available, are sent to [LRCLIB](https://lrclib.net/) for matching. Turn off **Settings → Features → Synced lyrics** to stop lookups. Now Playing uses private macOS APIs and may break after an OS update.
 
 <details>
 <summary><strong>Which permissions do I actually need?</strong></summary>

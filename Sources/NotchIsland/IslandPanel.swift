@@ -51,7 +51,7 @@ final class IslandPanelController {
             else if self.panel.isKeyWindow { self.panel.resignKey() }
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
-            guard let self, !self.model.hovering, self.model.expanded else { return }
+            guard let self, !self.model.hovering, self.model.expanded, !self.model.pinned else { return }
             self.model.expanded = false
             self.model.tab = .home
         }
@@ -164,7 +164,7 @@ final class IslandPanelController {
             expandWork?.cancel()
             let work = DispatchWorkItem { [weak self] in
                 // Typing in Notes: stay open until the island loses focus or Esc is pressed.
-                guard let self, !self.model.hovering, !self.panel.isKeyWindow else { return }
+                guard let self, !self.model.hovering, !self.panel.isKeyWindow, !self.model.pinned else { return }
                 self.model.expanded = false
                 self.model.tab = .home
             }

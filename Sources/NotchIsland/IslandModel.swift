@@ -97,6 +97,8 @@ final class IslandModel: ObservableObject {
     @Published var hovering = false
     @Published var expanded = false
     @Published var tab: IslandTab = .home
+    /// Held open or closed by the Settings preview: moving the pointer away doesn't close it.
+    @Published var pinned = false
     @Published var dropTargeted = false
     /// True while an app is full screen on the island's display (and quiet mode is on).
     @Published var quiet = false

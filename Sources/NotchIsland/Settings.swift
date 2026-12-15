@@ -85,6 +85,8 @@ final class Settings: ObservableObject {
     @Published var collapsedLyrics: Bool { didSet { save("collapsedLyrics", collapsedLyrics) } }
     @Published var clockSeconds: Bool { didSet { save("clockSeconds", clockSeconds) } }
     @Published var haptics: Bool { didSet { save("haptics", haptics) } }
+    /// Settings holds the real island open so changes show on the notch as you make them.
+    @Published var keepIslandOpenInSettings: Bool { didSet { save("keepIslandOpenInSettings", keepIslandOpenInSettings) } }
     @Published var homeOrder: [HomeModule] { didSet { save("homeOrder", homeOrder.map(\.rawValue)) } }
     @Published var quickActionItems: [QuickActionItem] { didSet { save("quickActionItems", quickActionItems.map(\.rawValue)) } }
 
@@ -131,7 +133,7 @@ final class Settings: ObservableObject {
             "islandSize": "regular", "motion": "smooth", "collapsedLook": "black", "expandedStyle": "attached",
             "homeShowMedia": true, "homeShowTasks": true, "homeShowTimer": true,
             "homeShowAgenda": false, "homeShowWorldClock": false, "homeShowMacBattery": false, "homeShowStats": false,
-            "worldClocks": ["America/New_York", "Asia/Tokyo"], "collapsedLyrics": false, "clockSeconds": false, "haptics": false,
+            "worldClocks": ["America/New_York", "Asia/Tokyo"], "collapsedLyrics": false, "clockSeconds": false, "haptics": false, "keepIslandOpenInSettings": true,
         ]
         let normal = Self.enabled(in: .normal)
         for key in Self.featureKeys { registered[Self.name(key)] = normal.contains(key) }
@@ -187,6 +189,7 @@ final class Settings: ObservableObject {
         collapsedLyrics = defaults.bool(forKey: "collapsedLyrics")
         clockSeconds = defaults.bool(forKey: "clockSeconds")
         haptics = defaults.bool(forKey: "haptics")
+        keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
         // Saved order, plus any modules added since (at the end).
         let savedOrder = (defaults.stringArray(forKey: "homeOrder") ?? []).compactMap(HomeModule.init(rawValue:))
         homeOrder = savedOrder + HomeModule.allCases.filter { !savedOrder.contains($0) }

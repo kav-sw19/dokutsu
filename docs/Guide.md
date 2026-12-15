@@ -1,0 +1,113 @@
+# Using NotchIsland
+
+[Installation & compatibility](../README.md#install) · [Customisation](#make-it-yours) · [CLI](#notchctl) · [Claude Code](#claude-code) · [Troubleshooting](#troubleshooting)
+
+Hover over or click the top centre of your display. Click the cog on the right to open Settings. The menu bar capsule also opens Settings and lets you quit.
+
+## Tabs
+
+| Tab | What's in it |
+|---|---|
+| **Home** | The music player (artwork, seekable progress, the current lyric line wrapping to two lines, controls), or the clock. Below it, as you enable them: Claude Code approval cards, your next meeting with **Join**, running tasks, the timer, quick actions, external drives with Eject, Bluetooth device batteries, and your last three downloads. |
+| **Timer** | Three modes. **Timer**: 1 to 45 minute presets, +1 min, pause. **Pomodoro**: 25 minutes of focus and 5 of break, with 15 after every fourth round; each phase starts by itself. **Stopwatch**: tenths of a second, with pause and reset. |
+| **Shelf** | Files you dropped on the notch, or new screenshots you sent there. Drag them out, double-click to open, AirDrop them or reveal them in Finder. The shelf survives restarts. |
+| **Clipboard** | The last 20 things you copied; click one to copy it again. Pin a clip to keep it, even after Clear. Links get **Open**, email addresses get **Email**, and hex colours show a swatch. Known concealed pasteboard types are skipped, but not all secrets are marked. |
+| **Notes** | One scratchpad, saved as you type. |
+| **Shortcuts** | Your Apple Shortcuts, searchable, one click (or Return) to run. |
+
+**Quick actions** on Home:
+- **Keep Awake**: click to keep the Mac awake until you turn it off, or right-click for 15 minutes to 4 hours.
+- **Mic**: mutes the microphone itself, so apps using that input go quiet on supported devices.
+- **Colour**: the system eyedropper, which copies the hex value.
+- **Output**: switch between speakers, AirPods and monitors.
+
+### Live activities and pop-ups
+
+**Live activities** stay in the notch while they last. If there's more than one, the most important wins:
+
+1. a Claude Code permission request
+2. a running `notchctl` task
+3. the timer or Pomodoro (green during breaks)
+4. the stopwatch
+5. a meeting starting within 10 minutes
+6. music
+7. mic or camera in use
+
+**Pop-ups** appear for a moment when something changes:
+
+- volume, brightness and Caps Lock
+- AirPods connected, with left and right battery
+- charger plugged in or out, and "Charged to 80% · unplug" at a level you choose
+- a new screenshot: drag its thumbnail anywhere, or click to add it to the Shelf
+- a USB drive mounted, with **Eject**
+- something copied, a download finished, a colour picked
+- offline, back online, VPN connected or disconnected
+- Focus on or off, Pomodoro phase changes, timer finished, task done or failed
+
+**Off by default, in Settings**:
+- Home modules: today's agenda, a world clock, Mac battery (with time left), and system stats (CPU and memory, sampled only while on screen).
+- Quick actions: Lock screen, Screenshot, Sleep display, Dark mode.
+- Options: the current lyric in the collapsed island (long lines scroll instead of being cut off), seconds on the clock, and trackpad haptics.
+
+**Gestures**: scroll over the island to change the volume, and swipe sideways over the player to skip tracks.
+
+**Full screen**: while an app is full screen on the built-in display, the island goes quiet. It keeps what you cause (volume, brightness, Caps Lock), the timer, `notchctl` messages, Claude Code approvals and a meeting starting within 2 minutes. Most other activity is suppressed.
+
+## Make it yours
+
+![Appearance settings with theme gallery and preview](images/settings.png)
+
+Open **Settings** from the cog at the right of the open island, or from the menu bar capsule.
+
+- **Presets**:
+  - **Minimal** is music plus the volume, brightness, charger and AirPods pop-ups.
+  - **Normal** is the everyday set.
+  - **Advanced** adds Notes, Shortcuts, screenshot handling and agent approvals. Optional Home modules still need to be switched on separately.
+  - Change any switch and you're on **Custom**.
+- **Themes**: Midnight, Liquid Glass, Graphite, Paper (light), Nord, Dracula, Rosé Pine, Solarized and Forest. Right-click a theme to duplicate it, then edit its background, text and accent colours and turn glass on or off. On a notched Mac the collapsed island stays black so it blends with the camera, and takes on the theme as it opens.
+- **Home layout**: arrange the Home tab like Control Centre, in Settings → Home. Show or hide each module (music or clock, next meeting, running tasks, timer, quick actions, drives, device batteries, recent downloads), move them up or down, and pick which quick actions appear and in what order.
+- **Open island**: Attached (grows out of the notch as one shape, the default) or Floating (the notch stays notch-sized and a rounded card drops just below it).
+- **Collapsed island**: Black (blends with the notch), Theme (the sides take the theme's colours), or Accent outline (a thin glowing edge).
+- **Details**: your own accent colour, font (System, Rounded, Mono, Serif), island size, motion (Snappy, Smooth, Bouncy, Reduced) and hover delay, all shown in a live preview.
+- **Privacy**: request exclusion from captures. Some screen-sharing and recording tools can still include the island. Hide sensitive content before sharing.
+
+## notchctl
+
+The command-line tool is inside the app. No extra installation is required. With NotchIsland running from Applications, try this in Terminal:
+
+```bash
+alias notchctl='/Applications/NotchIsland.app/Contents/MacOS/notchctl'
+notchctl notify "Hello from Terminal" --subtitle "Ready" --color green
+notchctl run -- sleep 3
+```
+
+The alias lasts for this shell only. To use the command in other shells, use **Settings → Advanced → notchctl → Copy** and run the copied command. It creates a symlink in `~/.local/bin`; make sure that directory is on your PATH. If a link already exists, inspect it before replacing anything.
+
+```bash
+notchctl run -- swift test       # returns the test command’s exit status
+notchctl start review "Review"
+notchctl done review             # add --fail for an unsuccessful task
+notchctl ask "Continue?"         # 0 allow, 1 deny, 2 no answer
+notchctl --help
+```
+
+Enable **Settings → Island → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/NotchIsland/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
+
+## Claude Code
+
+![Sample Claude Code permission request with Deny and Allow](images/approvals.png)
+
+1. Put NotchIsland in its permanent location. Enable **Settings → Island → Claude Code approvals**.
+2. Choose **Settings → Advanced → Copy hooks**. Back up your existing `~/.claude/settings.json` and merge the copied hooks into it. Keep existing entries. The hooks use the bundled executable’s full path, so no PATH change is needed.
+3. Start a new Claude Code session. The island can now show activity, notifications and permission requests. Review the full command in your terminal if the compact view is shortened.
+
+Choose **Deny** or **Allow** on the island. **Terminal** or a 60-second timeout returns the decision to Claude Code. Remove the added hooks before moving or deleting the app.
+
+## Troubleshooting
+
+- **Nothing in the Dock?** That’s expected. Look for the menu bar capsule. Check the built-in screen first if you have several displays. Exit full screen, then click at the top centre.
+- **Two volume indicators?** Check Accessibility under System Settings → Privacy & Security and enable the replacement in Settings → Pop-ups. Outputs without software volume controls may leave the keys to macOS.
+- **No music or lyrics?** Start playback in an app that publishes Now Playing metadata. Check Settings → Island. Music relies on a private macOS interface, a bundled bridge and the system Perl runtime. macOS updates can break it. Lyrics also need an internet connection and a matching timed track.
+- **No Join button?** Check Calendar access, then the event URL, location and notes for a supported meeting link.
+- **Permissions changed after an update?** An ad-hoc build can be treated as a new app. Recheck only the permissions you want under Privacy & Security.
+- **Removing the app?** Remove any hooks and CLI link you added, disable Launch at login, quit via the menu bar and move the app to the Bin. This leaves preferences, saved notes, pins and local support files in your account. Clearing the Shelf does not delete the original files.

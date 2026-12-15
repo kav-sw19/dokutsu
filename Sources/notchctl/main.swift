@@ -1,0 +1,175 @@
+import Foundation
+import NotchCore
+
+// notchctl: post to NotchIsland from scripts, CI and coding agents.
+let usage = """
+usage:
+  notchctl notify TITLE [--subtitle TEXT] [--symbol SF_SYMBOL] [--color green|red|orange|yellow|blue|purple|pink|cyan|white] [--duration SECONDS]
+  notchctl start ID [TITLE]        show a running task (spinner + elapsed time)
+  notchctl done ID [--fail] [--title TITLE]
+  notchctl run [--title TITLE] -- COMMAND [ARGS...]   run a command and show it in the notch; exits with its status
+  notchctl ask TITLE [--detail TEXT] [--source TEXT] [--timeout SECONDS]
+                                   ask yes/no in the notch; prints allow|deny|terminal|timeout, exits 0/1/2
+  notchctl claude [--timeout SECONDS]   Claude Code hook: use as the command for UserPromptSubmit, Stop,
+                                   Notification and PermissionRequest (reads the hook JSON on stdin)
+"""
+
+
+let inbox = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("NotchIsland/inbox", isDirectory: true)
+
+func post(_ message: [String: Any]) {
+    try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+    guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+    let name = String(format: "%.6f-%@", Date().timeIntervalSince1970, UUID().uuidString)
+    let tmp = inbox.appendingPathComponent(".\(name).tmp")
+    do {
+        try data.write(to: tmp)
+        try FileManager.default.moveItem(at: tmp, to: inbox.appendingPathComponent("\(name).json"))
+    } catch {
+        FileHandle.standardError.write("notchctl: \(error.localizedDescription)\n".data(using: .utf8)!)
+    }
+}
+
+/// Set from the signal handler; the wait loop sees it and withdraws the question.
+nonisolated(unsafe) var interrupted: sig_atomic_t = 0
+
+let replies = inbox.deletingLastPathComponent().appendingPathComponent("replies", isDirectory: true)
+
+/// Posts a question and waits for the notch's answer: "allow", "deny", "terminal" or "timeout".
+func ask(title: String, detail: String?, source: String?, timeout: Double) -> String {
+    let id = UUID().uuidString
+    var msg: [String: Any] = ["type": "ask", "id": id, "title": title, "timeout": timeout]
+    if let detail { msg["detail"] = detail }
+    if let source { msg["source"] = source }
+    signal(SIGINT) { _ in interrupted = 1 }
+    signal(SIGTERM) { _ in interrupted = 1 }
+    post(msg)
+    let reply = replies.appendingPathComponent("\(id).json")
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline && interrupted == 0 {
+        if let data = try? Data(contentsOf: reply) {
+            try? FileManager.default.removeItem(at: reply)
+            let decision = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["decision"] as? String
+            return decision ?? "terminal"
+        }
+        usleep(200_000)
+    }
+    post(["type": "cancel", "id": id])
+    return "timeout"
+}
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write("\(message)\n\n\(usage)\n".data(using: .utf8)!)
+    exit(64)
+}
+
+/// Splits `--flag value` options from positional arguments.
+func parse(_ args: ArraySlice<String>, flags: Set<String> = []) -> (positional: [String], options: [String: String]) {
+    var positional: [String] = []
+    var options: [String: String] = [:]
+    var i = args.startIndex
+    while i < args.endIndex {
+        let a = args[i]
+        if a.hasPrefix("--") {
+            let key = String(a.dropFirst(2))
+            if flags.contains(key) { options[key] = "1" }
+            else if i + 1 < args.endIndex { options[key] = args[i + 1]; i += 1 }
+            else { fail("missing value for \(a)") }
+        } else {
+            positional.append(a)
+        }
+        i += 1
+    }
+    return (positional, options)
+}
+
+var args = CommandLine.arguments.dropFirst()
+guard let command = args.popFirst() else { fail("missing command") }
+
+switch command {
+case "notify":
+    let (pos, opt) = parse(args)
+    guard let title = pos.first else { fail("notify needs a TITLE") }
+    var msg: [String: Any] = ["type": "notify", "title": title]
+    if let s = opt["subtitle"] { msg["subtitle"] = s }
+    if let s = opt["symbol"] { msg["symbol"] = s }
+    if let s = opt["color"] { msg["color"] = s }
+    if let s = opt["duration"], let d = Double(s) { msg["duration"] = d }
+    post(msg)
+
+case "start":
+    let (pos, _) = parse(args)
+    guard let id = pos.first else { fail("start needs an ID") }
+    post(["type": "start", "id": id, "title": pos.dropFirst().joined(separator: " ").isEmpty ? id : pos.dropFirst().joined(separator: " ")])
+
+case "done":
+    let (pos, opt) = parse(args, flags: ["fail"])
+    guard let id = pos.first else { fail("done needs an ID") }
+    var msg: [String: Any] = ["type": "done", "id": id, "ok": opt["fail"] == nil]
+    if let t = opt["title"] { msg["title"] = t }
+    post(msg)
+
+case "run":
+    guard let sep = args.firstIndex(of: "--") else { fail("run needs -- before the command") }
+    let (_, opt) = parse(args[args.startIndex..<sep])
+    let cmd = Array(args[(sep + 1)...])
+    guard !cmd.isEmpty else { fail("run needs a command") }
+    let id = UUID().uuidString
+    let title = opt["title"] ?? cmd.joined(separator: " ")
+    post(["type": "start", "id": id, "title": title])
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    p.arguments = cmd
+    signal(SIGINT, SIG_IGN) // Ctrl-C reaches the child; we stay to report it.
+    do { try p.run() } catch {
+        post(["type": "done", "id": id, "ok": false])
+        fail("cannot run \(cmd[0]): \(error.localizedDescription)")
+    }
+    p.waitUntilExit()
+    post(["type": "done", "id": id, "ok": p.terminationStatus == 0])
+    exit(p.terminationStatus)
+
+case "ask":
+    let (pos, opt) = parse(args)
+    guard let title = pos.first else { fail("ask needs a TITLE") }
+    let answer = ask(title: title, detail: opt["detail"], source: opt["source"], timeout: Double(opt["timeout"] ?? "") ?? 60)
+    print(answer)
+    exit(answer == "allow" ? 0 : answer == "deny" ? 1 : 2)
+
+case "claude":
+    // Claude Code hook adapter. Never blocks Claude: anything unexpected prints nothing and exits 0.
+    let (_, opt) = parse(args)
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    guard let hook = try? JSONSerialization.jsonObject(with: input) as? [String: Any] else { exit(0) }
+    let session = hook["session_id"] as? String ?? "session"
+    let project = (hook["cwd"] as? String).map { ($0 as NSString).lastPathComponent } ?? "Claude"
+    let taskID = "claude-\(session)"
+    switch hook["hook_event_name"] as? String {
+    case "UserPromptSubmit":
+        post(["type": "start", "id": taskID, "title": "Claude · \(project)"])
+    case "Stop", "SessionEnd":
+        post(["type": "done", "id": taskID, "ok": true])
+    case "Notification":
+        let message = hook["message"] as? String ?? "Claude is waiting for you"
+        post(["type": "notify", "title": "Claude · \(project)", "subtitle": message, "symbol": "exclamationmark.bubble.fill", "color": "orange", "duration": 6])
+    case "PermissionRequest":
+        let tool = hook["tool_name"] as? String ?? "a tool"
+        let summary = ToolSummary.describe(tool: tool, input: hook["tool_input"] as? [String: Any] ?? [:])
+        let answer = ask(title: summary.title, detail: summary.detail, source: "Claude · \(project)", timeout: Double(opt["timeout"] ?? "") ?? 60)
+        guard answer == "allow" || answer == "deny" else { exit(0) } // terminal or timeout: Claude asks as usual
+        var decision: [String: Any] = ["behavior": answer]
+        if answer == "deny" { decision["message"] = "Denied from the notch" }
+        let out: [String: Any] = ["hookSpecificOutput": ["hookEventName": "PermissionRequest", "decision": decision]]
+        if let data = try? JSONSerialization.data(withJSONObject: out) { FileHandle.standardOutput.write(data) }
+    default:
+        break
+    }
+    exit(0)
+
+case "-h", "--help", "help":
+    print(usage)
+
+default:
+    fail("unknown command \(command)")
+}

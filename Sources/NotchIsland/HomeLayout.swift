@@ -1,0 +1,147 @@
+import Foundation
+
+/// The pieces of the Home tab, arranged in Settings like Control Centre.
+enum HomeModule: String, CaseIterable, Identifiable {
+    case media, upNext, tasks, timer, quickActions, drives, batteries, downloads
+    // Off by default.
+    case agenda, worldClock, macBattery, systemStats
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .media: "Music, or the clock"
+        case .upNext: "Next meeting"
+        case .tasks: "Running tasks"
+        case .timer: "Timer"
+        case .quickActions: "Quick actions"
+        case .drives: "External drives"
+        case .batteries: "Device batteries"
+        case .downloads: "Recent downloads"
+        case .agenda: "Today's agenda"
+        case .worldClock: "World clock"
+        case .macBattery: "Mac battery"
+        case .systemStats: "System stats"
+        }
+    }
+
+    var blurb: String {
+        switch self {
+        case .media: "The player while something plays, otherwise the time and date."
+        case .upNext: "Your next calendar event, with Join for video calls."
+        case .tasks: "Builds and scripts started with notchctl, and Claude Code at work."
+        case .timer: "The running timer or Pomodoro, with pause."
+        case .quickActions: "Keep Awake, mic mute, colour picker, sound output. Pick which below."
+        case .drives: "USB drives and SD cards, with Eject."
+        case .batteries: "Magic Keyboard, Mouse, Trackpad and Bluetooth headphones."
+        case .downloads: "Your last three downloads, ready to drag."
+        case .agenda: "The rest of today's events at a glance."
+        case .worldClock: "The time in the cities you pick below."
+        case .macBattery: "Charge, charging state and time left."
+        case .systemStats: "CPU and memory, sampled only while it's on screen."
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .media: "music.note"
+        case .upNext: "calendar"
+        case .tasks: "hammer"
+        case .timer: "timer"
+        case .quickActions: "square.grid.2x2"
+        case .drives: "externaldrive"
+        case .batteries: "battery.75percent"
+        case .downloads: "arrow.down.circle"
+        case .agenda: "list.bullet.rectangle"
+        case .worldClock: "globe"
+        case .macBattery: "battery.100percent.bolt"
+        case .systemStats: "cpu"
+        }
+    }
+
+    /// The switch that shows or hides it (shared with the feature where there is one).
+    var visibility: ReferenceWritableKeyPath<Settings, Bool> {
+        switch self {
+        case .media: \.homeShowMedia
+        case .upNext: \.calendarEnabled
+        case .tasks: \.homeShowTasks
+        case .timer: \.homeShowTimer
+        case .quickActions: \.quickActions
+        case .drives: \.driveEject
+        case .batteries: \.deviceBatteries
+        case .downloads: \.recentDownloads
+        case .agenda: \.homeShowAgenda
+        case .worldClock: \.homeShowWorldClock
+        case .macBattery: \.homeShowMacBattery
+        case .systemStats: \.homeShowStats
+        }
+    }
+}
+
+enum QuickActionItem: String, CaseIterable, Identifiable {
+    case keepAwake, mic, colour, output
+    // Off by default.
+    case lock, screenshot, sleepDisplay, darkMode
+    var id: String { rawValue }
+
+    static let defaults: [QuickActionItem] = [.keepAwake, .mic, .colour, .output]
+
+    var label: String {
+        switch self {
+        case .keepAwake: "Keep Awake"
+        case .mic: "Mic mute"
+        case .colour: "Colour picker"
+        case .output: "Sound output"
+        case .lock: "Lock screen"
+        case .screenshot: "Screenshot"
+        case .sleepDisplay: "Sleep display"
+        case .darkMode: "Dark mode"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .keepAwake: "cup.and.saucer"
+        case .mic: "mic"
+        case .colour: "eyedropper"
+        case .output: "hifispeaker"
+        case .lock: "lock"
+        case .screenshot: "camera.viewfinder"
+        case .sleepDisplay: "moon.zzz"
+        case .darkMode: "circle.lefthalf.filled"
+        }
+    }
+
+    /// Shown under the switch in Settings.
+    var note: String? {
+        switch self {
+        case .darkMode: "Asks once for permission to control System Events."
+        case .screenshot: "Opens the system Screenshot tool; captures land on the Shelf."
+        default: nil
+        }
+    }
+}
+
+extension Settings {
+    func isOnHome(_ module: HomeModule) -> Bool { self[keyPath: module.visibility] }
+    func setOnHome(_ module: HomeModule, _ on: Bool) { self[keyPath: module.visibility] = on }
+
+    /// Moves a module up (-1) or down (+1) in the Home order.
+    func move(_ module: HomeModule, by offset: Int) {
+        guard let i = homeOrder.firstIndex(of: module) else { return }
+        let j = i + offset
+        guard homeOrder.indices.contains(j) else { return }
+        homeOrder.swapAt(i, j)
+    }
+
+    func moveQuickAction(_ item: QuickActionItem, by offset: Int) {
+        guard let i = quickActionItems.firstIndex(of: item) else { return }
+        let j = i + offset
+        guard quickActionItems.indices.contains(j) else { return }
+        quickActionItems.swapAt(i, j)
+    }
+
+    func setQuickAction(_ item: QuickActionItem, _ on: Bool) {
+        if on, !quickActionItems.contains(item) { quickActionItems.append(item) }
+        if !on { quickActionItems.removeAll { $0 == item } }
+    }
+}

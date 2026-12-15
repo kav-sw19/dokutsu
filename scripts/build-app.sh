@@ -5,16 +5,16 @@ cd "$(dirname "$0")/.."
 
 case "${1:-}" in
     '')
-        APP=build/NotchIsland.app
+        APP=build/Isola.app
         IDENTITY=-
-        if security find-certificate -c "NotchIsland Local Signing" >/dev/null 2>&1; then
-            IDENTITY="NotchIsland Local Signing"
+        if security find-certificate -c "Isola Local Signing" >/dev/null 2>&1; then
+            IDENTITY="Isola Local Signing"
         fi
         swift build -c release
         BIN="$(swift build -c release --show-bin-path)"
         ;;
     --universal)
-        APP=build/universal/NotchIsland.app
+        APP=build/universal/Isola.app
         IDENTITY=-
         BIN=build/universal/bin
         mkdir -p "$BIN"
@@ -22,13 +22,13 @@ case "${1:-}" in
             args=(-c release --arch "$arch" --scratch-path ".build/dist-$arch")
             swift build "${args[@]}" -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcc "-ffile-prefix-map=$PWD=."
             dir="$(swift build "${args[@]}" --show-bin-path)"
-            for file in NotchIsland notchctl libNIMediaBridge.dylib; do
+            for file in Isola notchctl libNIMediaBridge.dylib; do
                 strip -S -o "$BIN/$file-$arch" "$dir/$file"
             done
             # Sparkle ships as a universal binary framework; take it from either build.
             rm -rf "$BIN/Sparkle.framework"; ditto "$dir/Sparkle.framework" "$BIN/Sparkle.framework"
         done
-        for file in NotchIsland notchctl libNIMediaBridge.dylib; do
+        for file in Isola notchctl libNIMediaBridge.dylib; do
             lipo -create "$BIN/$file-arm64" "$BIN/$file-x86_64" -output "$BIN/$file"
             lipo "$BIN/$file" -verify_arch arm64 x86_64
         done
@@ -39,10 +39,10 @@ esac
 rm -rf "$APP"
 mkdir -p "$APP/Contents/"{MacOS,Frameworks,Resources}
 cp Resources/Info.plist "$APP/Contents/"
-cp "$BIN/NotchIsland" "$BIN/notchctl" "$APP/Contents/MacOS/"
+cp "$BIN/Isola" "$BIN/notchctl" "$APP/Contents/MacOS/"
 cp "$BIN/libNIMediaBridge.dylib" "$APP/Contents/Frameworks/"
 ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
-cp Resources/media-bridge.pl Resources/NotchIsland.icns LICENSE "$APP/Contents/Resources/"
+cp Resources/media-bridge.pl Resources/Isola.icns LICENSE "$APP/Contents/Resources/"
 
 codesign --force --sign "$IDENTITY" "$APP/Contents/Frameworks/libNIMediaBridge.dylib"
 # Sign Sparkle's helpers inside out, then the framework (the same identity as the app, so the installer trusts them).

@@ -14,7 +14,7 @@ struct ScreenshotInfo: Equatable {
 /// (the Desktop is privacy-protected, so the first access waits for a permission prompt off the main thread).
 final class ScreenshotMonitor {
     var onScreenshot: ((ScreenshotInfo) -> Void)?
-    private let queue = DispatchQueue(label: "notchisland.screenshots", qos: .utility)
+    private let queue = DispatchQueue(label: "isola.screenshots", qos: .utility)
     private var source: DispatchSourceFileSystemObject?
     private var known: Set<String> = []
     private var dir: URL?
@@ -28,7 +28,7 @@ final class ScreenshotMonitor {
             dir = folder
             known = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
             let fd = open(folder.path, O_EVTONLY)
-            guard fd >= 0 else { NSLog("NotchIsland: cannot watch the screenshot folder"); return }
+            guard fd >= 0 else { NSLog("Isola: cannot watch the screenshot folder"); return }
             let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename], queue: queue)
             src.setEventHandler { [weak self] in self?.scheduleScan() }
             src.setCancelHandler { close(fd) }

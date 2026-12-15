@@ -49,7 +49,7 @@ final class WeatherMonitor: ObservableObject {
 
     private func get(_ url: URL, done: @escaping (Data?) -> Void) {
         var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("NotchIsland (https://github.com/kav-sw19/notch-island)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Isola (https://github.com/kav-sw19/isola)", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: request) { data, response, _ in
             let ok = (response as? HTTPURLResponse)?.statusCode == 200
             DispatchQueue.main.async { done(ok ? data : nil) }

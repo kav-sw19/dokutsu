@@ -15,7 +15,7 @@ final class DownloadsMonitor: ObservableObject {
     @Published private(set) var recent: [URL] = []
     private let recentLimit = 3
     private let dir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-    private let queue = DispatchQueue(label: "notchisland.downloads", qos: .utility)
+    private let queue = DispatchQueue(label: "isola.downloads", qos: .utility)
     private var known: Set<String> = []
     private var pending: [String: (size: Int64, checks: Int)] = [:]
     private var source: DispatchSourceFileSystemObject?
@@ -30,7 +30,7 @@ final class DownloadsMonitor: ObservableObject {
             known = names()
             seedRecent()
             let fd = open(dir.path, O_EVTONLY)
-            guard fd >= 0 else { NSLog("NotchIsland: cannot watch Downloads"); running = false; return }
+            guard fd >= 0 else { NSLog("Isola: cannot watch Downloads"); running = false; return }
             let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename], queue: queue)
             src.setEventHandler { [weak self] in self?.scheduleScan() }
             src.setCancelHandler { close(fd) }

@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "NotchIsland",
+    name: "Isola",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "NotchIsland", targets: ["NotchIsland"]),
+        .executable(name: "Isola", targets: ["Isola"]),
         .executable(name: "notchctl", targets: ["notchctl"]),
         // Loaded inside /usr/bin/perl to reach MediaRemote.
         .library(name: "NIMediaBridge", type: .dynamic, targets: ["NIMediaBridge"]),
@@ -16,9 +16,9 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "NotchIsland",
+            name: "Isola",
             dependencies: ["NotchCore", .product(name: "Sparkle", package: "Sparkle")],
-            path: "Sources/NotchIsland",
+            path: "Sources/Isola",
             linkerSettings: [
                 .linkedFramework("IOBluetooth"),
                 .linkedFramework("IOKit"),

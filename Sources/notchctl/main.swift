@@ -1,7 +1,7 @@
 import Foundation
 import NotchCore
 
-// notchctl: post to NotchIsland from scripts, CI and coding agents.
+// notchctl: post to Isola from scripts, CI and coding agents.
 let usage = """
 usage:
   notchctl notify TITLE [--subtitle TEXT] [--symbol SF_SYMBOL] [--color green|red|orange|yellow|blue|purple|pink|cyan|white] [--duration SECONDS]
@@ -16,7 +16,7 @@ usage:
 
 
 let inbox = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("NotchIsland/inbox", isDirectory: true)
+    .appendingPathComponent("Isola/inbox", isDirectory: true)
 
 func post(_ message: [String: Any]) {
     try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)

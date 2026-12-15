@@ -18,7 +18,7 @@ final class SettingsWindowController {
         if window == nil {
             let host = NSHostingController(rootView: SettingsView(settings: .shared))
             let w = NSWindow(contentViewController: host)
-            w.title = "NotchIsland"
+            w.title = "Isola"
             w.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
@@ -871,7 +871,7 @@ struct DeveloperPane: View {
             }
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")
-                Link("github.com/kav-sw19/notch-island", destination: URL(string: "https://github.com/kav-sw19/notch-island")!)
+                Link("github.com/kav-sw19/isola", destination: URL(string: "https://github.com/kav-sw19/isola")!)
             }
         }
     }

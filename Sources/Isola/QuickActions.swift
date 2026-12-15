@@ -27,7 +27,7 @@ final class QuickActions: ObservableObject {
     /// Keeps the display and Mac awake for `duration` seconds, or until turned off when nil.
     func keepAwake(for duration: TimeInterval?) {
         stopAwake()
-        let reason = "NotchIsland Keep Awake" as CFString
+        let reason = "Isola Keep Awake" as CFString
         guard IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleDisplaySleep as CFString,
                                           IOPMAssertionLevel(kIOPMAssertionLevelOn), reason, &assertion) == kIOReturnSuccess else { return }
         awakeUntil = duration.map { Date().addingTimeInterval($0) } ?? .distantFuture
@@ -70,7 +70,7 @@ final class QuickActions: ObservableObject {
         let device = Self.defaultDevice(kAudioHardwarePropertyDefaultInputDevice)
         var settable: DarwinBoolean = false
         guard AudioObjectIsPropertySettable(device, &Self.inputMute, &settable) == noErr, settable.boolValue else {
-            NSLog("NotchIsland: the current microphone can't be muted by software")
+            NSLog("Isola: the current microphone can't be muted by software")
             return
         }
         var value: UInt32 = micMuted ? 0 : 1

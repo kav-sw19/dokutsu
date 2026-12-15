@@ -307,7 +307,7 @@ final class Settings: ObservableObject {
         set {
             objectWillChange.send()
             do { newValue ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
-            catch { NSLog("NotchIsland: launch at login failed: \(error)") }
+            catch { NSLog("Isola: launch at login failed: \(error)") }
         }
     }
 }
@@ -320,7 +320,7 @@ final class StatusMenu: NSObject {
     init(openSettings: @escaping () -> Void) {
         self.openSettings = openSettings
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "NotchIsland")
+        item.button?.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "Isola")
         let menu = NSMenu()
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
@@ -329,7 +329,7 @@ final class StatusMenu: NSObject {
         update.target = self
         menu.addItem(update)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit NotchIsland", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Isola", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
     }
 

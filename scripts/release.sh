@@ -2,7 +2,7 @@
 # Cut a release: scripts/release.sh 0.4.0 notes.md
 #   1. sets the version in Info.plist (and bumps the build number)
 #   2. builds the universal disk image (scripts/package.sh)
-#   3. signs it with the Sparkle EdDSA key from your login keychain (account "notchisland")
+#   3. signs it with the Sparkle EdDSA key from your login keychain (account "isola")
 #   4. adds the update to appcast.xml, newest first
 #   5. updates the Homebrew cask in ../homebrew-tap if it's there
 # It does not commit, tag, upload or push; it prints the commands for that.
@@ -12,7 +12,7 @@ VERSION=${1:?usage: scripts/release.sh VERSION NOTES.md}
 NOTES=${2:?usage: scripts/release.sh VERSION NOTES.md}
 [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION must look like 1.2.3" >&2; exit 2; }
 [ -f "$NOTES" ] || { echo "No notes file: $NOTES" >&2; exit 2; }
-REPO=kav-sw19/notch-island
+REPO=kav-sw19/isola
 BIN=.build/artifacts/sparkle/Sparkle/bin
 
 PLIST=Resources/Info.plist
@@ -20,8 +20,8 @@ BUILD=$(( $(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$PLIST") + 1 ))
 /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString $VERSION" -c "Set CFBundleVersion $BUILD" "$PLIST"
 
 ./scripts/package.sh
-DMG=build/NotchIsland.dmg
-SIG=$("$BIN/sign_update" --account notchisland "$DMG")   # sparkle:edSignature="…" length="…"
+DMG=build/Isola.dmg
+SIG=$("$BIN/sign_update" --account isola "$DMG")   # sparkle:edSignature="…" length="…"
 
 python3 - "$VERSION" "$BUILD" "$NOTES" "$SIG" "$REPO" <<'PY'
 import sys, re, html, email.utils
@@ -45,7 +45,7 @@ item = f"""    <item>
       <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[{"".join(body)}]]></description>
-      <enclosure url="https://github.com/{repo}/releases/download/v{version}/NotchIsland.dmg" {sig} type="application/octet-stream"/>
+      <enclosure url="https://github.com/{repo}/releases/download/v{version}/Isola.dmg" {sig} type="application/octet-stream"/>
     </item>
 """
 s = open("appcast.xml").read()
@@ -55,7 +55,7 @@ open("appcast.xml", "w").write(s.replace(anchor, anchor + item, 1))
 PY
 
 SHA=$(shasum -a 256 "$DMG" | awk '{print $1}')
-CASK=../homebrew-tap/Casks/notchisland.rb
+CASK=../homebrew-tap/Casks/isola.rb
 if [ -f "$CASK" ]; then
     sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" "$CASK"
     echo "Updated $CASK"
@@ -63,13 +63,13 @@ fi
 
 cat <<EOF
 
-Built NotchIsland $VERSION (build $BUILD), sha256 $SHA
+Built Isola $VERSION (build $BUILD), sha256 $SHA
 Next, in this order:
   git add Resources/Info.plist appcast.xml && git commit -m "chore(release): $VERSION"
   git tag v$VERSION && git push origin v$VERSION
-  gh release create v$VERSION --repo $REPO --verify-tag --title "NotchIsland $VERSION" \\
-     --notes-file "$NOTES" build/NotchIsland.dmg build/NotchIsland.dmg.sha256
+  gh release create v$VERSION --repo $REPO --verify-tag --title "Isola $VERSION" \\
+     --notes-file "$NOTES" build/Isola.dmg build/Isola.dmg.sha256 $( [ -f build/Isola.mp4 ] && echo build/Isola.mp4 )
   git push        # publishes appcast.xml: Sparkle users are offered the update from here
-  (cd ../homebrew-tap && git commit -am "notchisland $VERSION" && git push)
+  (cd ../homebrew-tap && git commit -am "isola $VERSION" && git push)
 Push appcast.xml only after the release assets are uploaded, or Sparkle will offer a missing download.
 EOF

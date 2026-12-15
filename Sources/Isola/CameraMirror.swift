@@ -7,7 +7,7 @@ final class CameraMirror: ObservableObject {
 
     @Published private(set) var status: Status = .idle
     let session = AVCaptureSession()
-    private let queue = DispatchQueue(label: "notchisland.mirror")
+    private let queue = DispatchQueue(label: "isola.mirror")
     private var configured = false
     private var wanted = false
 

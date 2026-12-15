@@ -243,7 +243,7 @@ struct RunningTask: Identifiable, Equatable {
     var started: Date
 }
 
-/// `notchctl` drops one JSON file per message into ~/Library/Application Support/NotchIsland/inbox.
+/// `notchctl` drops one JSON file per message into ~/Library/Application Support/Isola/inbox.
 final class TaskInbox: ObservableObject {
     @Published private(set) var tasks: [RunningTask] = []
     @Published private(set) var approvals: [ApprovalRequest] = []
@@ -269,7 +269,7 @@ final class TaskInbox: ObservableObject {
 
     static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("NotchIsland/inbox", isDirectory: true)
+            .appendingPathComponent("Isola/inbox", isDirectory: true)
     }
 
     func start() {
@@ -439,7 +439,7 @@ final class LyricsModel: ObservableObject {
 
     private func fetch(_ url: URL, key: String, completion: (([LyricLine]?) -> Void)?) {
         var request = URLRequest(url: url, timeoutInterval: 8)
-        request.setValue("NotchIsland (https://github.com/kav-sw19/notch-island)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Isola (https://github.com/kav-sw19/isola)", forHTTPHeaderField: "User-Agent")
         task = URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
             var parsed: [LyricLine]?
             if let data, (response as? HTTPURLResponse)?.statusCode == 200, let json = try? JSONSerialization.jsonObject(with: data) {

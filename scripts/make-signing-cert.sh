@@ -1,9 +1,9 @@
 #!/bin/bash
-# Creates a self-signed code-signing certificate, "NotchIsland Local Signing", in your login keychain.
+# Creates a self-signed code-signing certificate, "Isola Local Signing", in your login keychain.
 # build-app.sh signs with it when it exists. With a stable signature macOS remembers the permissions
 # (Downloads, Bluetooth, Calendar, Accessibility) across rebuilds instead of asking again every time.
 set -euo pipefail
-NAME="NotchIsland Local Signing"
+NAME="Isola Local Signing"
 if security find-certificate -c "$NAME" >/dev/null 2>&1; then echo "Already exists: $NAME"; exit 0; fi
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 cat > "$TMP/cfg" <<CFG

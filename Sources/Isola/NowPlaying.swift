@@ -49,7 +49,7 @@ final class NowPlaying: ObservableObject {
     func start() {
         wantRunning = true
         guard process == nil, let paths = bridgePaths else {
-            if bridgePaths == nil { NSLog("NotchIsland: media bridge not found") }
+            if bridgePaths == nil { NSLog("Isola: media bridge not found") }
             return
         }
         let p = Process()
@@ -76,7 +76,7 @@ final class NowPlaying: ObservableObject {
             try p.run()
             process = p
         } catch {
-            NSLog("NotchIsland: cannot start media bridge: \(error)")
+            NSLog("Isola: cannot start media bridge: \(error)")
         }
     }
 

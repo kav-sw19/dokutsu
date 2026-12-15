@@ -122,7 +122,7 @@ extension QuickActions {
             var error: NSDictionary?
             NSAppleScript(source: "tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode")?
                 .executeAndReturnError(&error)
-            if let error { NSLog("NotchIsland: dark mode toggle failed: \(error)") }
+            if let error { NSLog("Isola: dark mode toggle failed: \(error)") }
         }
     }
 }

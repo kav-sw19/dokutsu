@@ -1,4 +1,4 @@
-# Using NotchIsland
+# Using Isola
 
 [Installation & compatibility](../README.md#install) · [Customisation](#make-it-yours) · [CLI](#notchctl) · [Claude Code](#claude-code) · [Troubleshooting](#troubleshooting)
 
@@ -75,10 +75,10 @@ Open **Settings** from the cog at the right of the open island, or from the menu
 
 ## notchctl
 
-The command-line tool is inside the app. No extra installation is required. With NotchIsland running from Applications, try this in Terminal:
+The command-line tool is inside the app. No extra installation is required. With Isola running from Applications, try this in Terminal:
 
 ```bash
-alias notchctl='/Applications/NotchIsland.app/Contents/MacOS/notchctl'
+alias notchctl='/Applications/Isola.app/Contents/MacOS/notchctl'
 notchctl notify "Hello from Terminal" --subtitle "Ready" --color green
 notchctl run -- sleep 3
 ```
@@ -93,13 +93,13 @@ notchctl ask "Continue?"         # 0 allow, 1 deny, 2 no answer
 notchctl --help
 ```
 
-Enable **Settings → Features → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/NotchIsland/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
+Enable **Settings → Features → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/Isola/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
 
 ## Claude Code
 
 ![Sample Claude Code permission request with Deny and Allow](images/approvals.png)
 
-1. Put NotchIsland in its permanent location. Enable **Settings → Features → Claude Code approvals**.
+1. Put Isola in its permanent location. Enable **Settings → Features → Claude Code approvals**.
 2. Choose **Settings → Developer → Copy hooks**. Back up your existing `~/.claude/settings.json` and merge the copied hooks into it. Keep existing entries. The hooks use the bundled executable’s full path, so no PATH change is needed.
 3. Start a new Claude Code session. The island can now show activity, notifications and permission requests. Review the full command in your terminal if the compact view is shortened.
 

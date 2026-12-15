@@ -85,21 +85,21 @@ final class MediaKeyInterceptor {
             let me = Unmanaged<MediaKeyInterceptor>.fromOpaque(refcon).takeUnretainedValue()
             return me.handle(type: type, event: event)
         }, userInfo: refcon) else {
-            NSLog("NotchIsland: media key tap could not be created")
+            NSLog("Isola: media key tap could not be created")
             return
         }
         tap = port
         source = CFMachPortCreateRunLoopSource(nil, port, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: port, enable: true)
-        NSLog("NotchIsland: media keys taken over; Apple's volume and brightness pop-ups are hidden")
+        NSLog("Isola: media keys taken over; Apple's volume and brightness pop-ups are hidden")
     }
 
     @objc private func accessibilityMayHaveChanged() {
         // The trust flag updates a moment after the switch is flipped.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self, self.wanted, self.tap == nil, AXIsProcessTrusted() else { return }
-            NSLog("NotchIsland: Accessibility granted, taking over media keys")
+            NSLog("Isola: Accessibility granted, taking over media keys")
             self.start()
         }
     }

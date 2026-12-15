@@ -1,14 +1,14 @@
 <div align="center">
 
-<a href="https://github.com/kav-sw19/notch-island/releases/download/v0.3.0/NotchIsland.mp4"><img src="docs/images/notchisland.webp" width="100%" alt="NotchIsland — your Mac’s notch, put to work. Preview of the music player, Pomodoro timer, file Shelf, clipboard and Home controls."></a>
+<a href="https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4"><img src="docs/images/isola.webp" width="100%" alt="Isola — your Mac’s notch, put to work. Preview of the music player, Pomodoro timer, file Shelf, clipboard and Home controls."></a>
 
-# NotchIsland
+# Isola
 
 **A free, open-source alternative to paid Mac notch apps.**
 
 Control music, join your next call and move files between apps without leaving the window you’re working in.
 
-[**Download for Mac ↓**](https://github.com/kav-sw19/notch-island/releases/latest/download/NotchIsland.dmg)　 · 　[**▶ 52-second trailer · MP4**](https://github.com/kav-sw19/notch-island/releases/download/v0.3.0/NotchIsland.mp4)　 · 　[**User guide**](docs/Guide.md)
+[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ 52-second trailer · MP4**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)
 
 macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · 　No account or subscription
 
@@ -16,20 +16,20 @@ macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · �
 
 ## Install
 
-1. [Download **NotchIsland.dmg**](https://github.com/kav-sw19/notch-island/releases/latest/download/NotchIsland.dmg), open it and drag **NotchIsland** to **Applications**. Eject the disk image.
-2. Open **NotchIsland** from Applications. There’s no Dock icon. **Hover over the top centre of your screen** or click there to open the island.
+1. [Download **Isola.dmg**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg), open it and drag **Isola** to **Applications**. Eject the disk image.
+2. Open **Isola** from Applications. There’s no Dock icon. **Hover over the top centre of your screen** or click there to open the island.
 3. Click the **cog on the right**. Settings opens on **Start**, and the island stays open above it so you see every change as you make it. Pick **Minimal** for music and a few indicators, **Normal** for everyday tools, or **Advanced** for Notes, Shortcuts, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
 
 > [!IMPORTANT]
-> The app is ad-hoc signed, **not notarised by Apple**. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/notch-island/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
+> The app is ad-hoc signed, **not notarised by Apple**. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/isola/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
 
 **Prefer Homebrew?**
 
 ```bash
-brew install --cask kav-sw19/tap/notchisland
+brew install --cask kav-sw19/tap/isola
 ```
 
-**Updates:** NotchIsland checks for new versions once a day and offers to install them. Turn this off, or check now, in **Settings → Start → Updates**. No Terminal, Xcode or paid developer account is needed.
+**Updates:** Isola checks for new versions once a day and offers to install them. Turn this off, or check now, in **Settings → Start → Updates**. No Terminal, Xcode or paid developer account is needed.
 
 ## Will it work on my Mac?
 
@@ -84,4 +84,4 @@ Screen-sharing tools can still capture the island. Hide sensitive content before
 
 Use it at home or work, modify it and redistribute it under the [MIT licence](LICENSE). Keep the licence and copyright notice with copies. There’s no separate Pro edition.
 
-[Build & contribute](docs/Development.md) · [Troubleshoot](docs/Guide.md#troubleshooting) · [Report a bug](https://github.com/kav-sw19/notch-island/issues/new) · [All releases](https://github.com/kav-sw19/notch-island/releases)
+[Build & contribute](docs/Development.md) · [Troubleshoot](docs/Guide.md#troubleshooting) · [Report a bug](https://github.com/kav-sw19/isola/issues/new) · [All releases](https://github.com/kav-sw19/isola/releases)

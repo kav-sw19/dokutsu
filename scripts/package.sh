@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 ./scripts/build-app.sh --universal
 stage=$(mktemp -d "$PWD/build/dmg.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-ditto --norsrc build/universal/NotchIsland.app "$stage/NotchIsland.app"
+ditto --norsrc build/universal/Isola.app "$stage/Isola.app"
 ln -s /Applications "$stage/Applications"
 cd build
-hdiutil create -ov -volname NotchIsland -srcfolder "$stage" -format UDZO NotchIsland.dmg
-hdiutil verify NotchIsland.dmg
-shasum -a 256 NotchIsland.dmg > NotchIsland.dmg.sha256
+hdiutil create -ov -volname Isola -srcfolder "$stage" -format UDZO Isola.dmg
+hdiutil verify Isola.dmg
+shasum -a 256 Isola.dmg > Isola.dmg.sha256

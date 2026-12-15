@@ -37,7 +37,7 @@ final class NetworkMonitor {
         monitor = m
 
         var context = SCDynamicStoreContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
-        store = SCDynamicStoreCreate(nil, "NotchIsland" as CFString, { _, _, info in
+        store = SCDynamicStoreCreate(nil, "Isola" as CFString, { _, _, info in
             guard let info else { return }
             let monitor = Unmanaged<NetworkMonitor>.fromOpaque(info).takeUnretainedValue()
             DispatchQueue.main.async { monitor.scheduleEvaluate() }

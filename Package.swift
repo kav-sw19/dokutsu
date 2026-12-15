@@ -10,10 +10,14 @@ let package = Package(
         // Loaded inside /usr/bin/perl to reach MediaRemote.
         .library(name: "NIMediaBridge", type: .dynamic, targets: ["NIMediaBridge"]),
     ],
+    dependencies: [
+        // Automatic updates (EdDSA-signed appcast; see scripts/release.sh).
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
+    ],
     targets: [
         .executableTarget(
             name: "NotchIsland",
-            dependencies: ["NotchCore"],
+            dependencies: ["NotchCore", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NotchIsland",
             linkerSettings: [
                 .linkedFramework("IOBluetooth"),
@@ -23,6 +27,8 @@ let package = Package(
                 .linkedFramework("ServiceManagement"),
                 .linkedFramework("EventKit"),
                 .linkedFramework("CoreMediaIO"),
+                // Sparkle.framework ships in Contents/Frameworks.
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"]),
             ]
         ),
         .executableTarget(name: "notchctl", dependencies: ["NotchCore"], path: "Sources/notchctl"),

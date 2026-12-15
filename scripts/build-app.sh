@@ -25,6 +25,8 @@ case "${1:-}" in
             for file in NotchIsland notchctl libNIMediaBridge.dylib; do
                 strip -S -o "$BIN/$file-$arch" "$dir/$file"
             done
+            # Sparkle ships as a universal binary framework; take it from either build.
+            rm -rf "$BIN/Sparkle.framework"; ditto "$dir/Sparkle.framework" "$BIN/Sparkle.framework"
         done
         for file in NotchIsland notchctl libNIMediaBridge.dylib; do
             lipo -create "$BIN/$file-arm64" "$BIN/$file-x86_64" -output "$BIN/$file"
@@ -39,9 +41,16 @@ mkdir -p "$APP/Contents/"{MacOS,Frameworks,Resources}
 cp Resources/Info.plist "$APP/Contents/"
 cp "$BIN/NotchIsland" "$BIN/notchctl" "$APP/Contents/MacOS/"
 cp "$BIN/libNIMediaBridge.dylib" "$APP/Contents/Frameworks/"
+ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp Resources/media-bridge.pl Resources/NotchIsland.icns LICENSE "$APP/Contents/Resources/"
 
 codesign --force --sign "$IDENTITY" "$APP/Contents/Frameworks/libNIMediaBridge.dylib"
+# Sign Sparkle's helpers inside out, then the framework (the same identity as the app, so the installer trusts them).
+SPK="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+for part in "$SPK/XPCServices/Installer.xpc" "$SPK/XPCServices/Downloader.xpc" "$SPK/Autoupdate" "$SPK/Updater.app"; do
+    [ -e "$part" ] && codesign --force --sign "$IDENTITY" "$part"
+done
+codesign --force --sign "$IDENTITY" "$APP/Contents/Frameworks/Sparkle.framework"
 codesign --force --sign "$IDENTITY" "$APP/Contents/MacOS/notchctl"
 codesign --force --sign "$IDENTITY" "$APP"
 codesign --verify --deep --strict "$APP"

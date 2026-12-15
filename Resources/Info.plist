@@ -12,6 +12,9 @@
     <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
+    <key>SUFeedURL</key><string>https://raw.githubusercontent.com/kav-sw19/notch-island/main/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>c8KR0paHKjaGIMUxokQq47xApaOtHtZEN5+69Ncmmc8=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSCalendarsFullAccessUsageDescription</key><string>NotchIsland shows your next meeting in the notch, with a Join button for video calls.</string>
     <key>NSAppleEventsUsageDescription</key><string>NotchIsland's Dark mode quick action asks System Events to switch between Light and Dark.</string>

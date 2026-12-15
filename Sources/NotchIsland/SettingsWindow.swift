@@ -134,6 +134,27 @@ struct GeneralPane: View {
                 Toggle("Round the bottom screen corners", isOn: $settings.roundedCorners)
                 Toggle("Hide the island from screenshots and screen sharing", isOn: $settings.hideFromCapture)
             }
+            UpdatesSection(updater: .shared)
+        }
+    }
+}
+
+struct UpdatesSection: View {
+    @ObservedObject var updater: Updater
+
+    var body: some View {
+        Section("Updates") {
+            Toggle("Check for updates automatically", isOn: $updater.automaticChecks)
+            Toggle("Download and install them in the background", isOn: $updater.automaticDownloads)
+                .disabled(!updater.automaticChecks)
+            LabeledContent {
+                Button("Check Now") { updater.checkNow() }.disabled(!updater.canCheck)
+            } label: {
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+                if let last = updater.lastCheck {
+                    Text("Last checked \(last.formatted(.relative(presentation: .named)))")
+                }
+            }
         }
     }
 }

@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = Updater.shared // starts Sparkle's scheduled checks
         island = IslandPanelController(state: state)
         corners = ScreenCorners()
         statusMenu = StatusMenu { [weak self] in self?.settingsWindow.show() }

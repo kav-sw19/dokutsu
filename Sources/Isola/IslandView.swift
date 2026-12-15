@@ -28,6 +28,7 @@ final class AppState {
     let stats = SystemStats()
     let shortcuts = ShortcutsModel()
     let mirror = CameraMirror()
+    let todos = TodoModel()
     let weather = WeatherMonitor.shared
     let clipboard = ClipboardMonitor()
 }
@@ -247,6 +248,7 @@ struct IslandView: View {
             case .macBattery: if ChargerMonitor.read() != nil { heights.append(30) }
             case .systemStats: heights.append(30)
             case .weather: heights.append(30)
+            case .todo: heights.append(30)
             }
         }
         if heights.isEmpty { heights = [30] } // the "Home is empty" hint
@@ -296,6 +298,7 @@ struct IslandView: View {
             case .shelf: 110
             case .clipboard: 132
             case .notes: 128
+            case .todo: 132
             case .shortcuts: 128
             case .mirror: 158
             }

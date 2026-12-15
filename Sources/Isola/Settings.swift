@@ -93,6 +93,9 @@ final class Settings: ObservableObject {
             HotKey.shared.register(openShortcut)
         }
     }
+    /// The To-do tab, and its row on Home. Outside the presets, like the other later additions.
+    @Published var todoEnabled: Bool { didSet { save("todoEnabled", todoEnabled) } }
+    @Published var homeShowTodo: Bool { didSet { save("homeShowTodo", homeShowTodo) } }
     @Published var homeShowWeather: Bool { didSet { save("homeShowWeather", homeShowWeather) } }
     /// Where the weather is for; nil means the city in the Mac's time zone.
     @Published var weatherPlace: WeatherPlace? {
@@ -208,6 +211,8 @@ final class Settings: ObservableObject {
         keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
         mirrorEnabled = defaults.bool(forKey: "mirrorEnabled")
         homeShowWeather = defaults.bool(forKey: "homeShowWeather")
+        todoEnabled = defaults.bool(forKey: "todoEnabled")
+        homeShowTodo = defaults.bool(forKey: "homeShowTodo")
         weatherPlace = defaults.data(forKey: "weatherPlace").flatMap { try? JSONDecoder().decode(WeatherPlace.self, from: $0) }
         temperatureUnit = TemperatureUnit(rawValue: defaults.string(forKey: "temperatureUnit") ?? "") ?? .auto
         // Not set yet: the default shortcut. Empty data: turned off.

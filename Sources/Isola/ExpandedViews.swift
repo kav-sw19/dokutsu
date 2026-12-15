@@ -43,7 +43,7 @@ struct ExpandedView: View {
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressScaleStyle())
-                    .help(t.rawValue.capitalized)
+                    .help(t == .todo ? "To-do" : t.rawValue.capitalized)
                 }
                 Spacer()
                 if let feedback = model.levelFeedback {
@@ -86,6 +86,7 @@ struct ExpandedView: View {
                 case .shelf: ShelfTab(shelf: state.shelf, model: state.model)
                 case .clipboard: ClipboardTab(clipboard: state.clipboard)
                 case .notes: NotesTab(notes: state.notes, model: state.model)
+                case .todo: TodoTab(todos: state.todos, model: state.model)
                 case .shortcuts: ShortcutsTab(shortcuts: state.shortcuts)
                 case .mirror: MirrorTab(mirror: state.mirror)
                 }
@@ -171,6 +172,8 @@ struct HomeTab: View {
             SystemStatsRow(stats: state.stats)
         case .weather:
             WeatherRow(weather: state.weather)
+        case .todo:
+            TodoHomeRow(todos: state.todos, model: state.model)
         }
     }
 }

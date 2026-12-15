@@ -63,7 +63,7 @@ enum Activity: Equatable {
 }
 
 enum IslandTab: String, CaseIterable, Hashable {
-    case home, timer, shelf, clipboard, notes, shortcuts, mirror
+    case home, timer, shelf, clipboard, notes, todo, shortcuts, mirror
 
     var symbol: String {
         switch self {
@@ -72,13 +72,14 @@ enum IslandTab: String, CaseIterable, Hashable {
         case .shelf: "tray.full.fill"
         case .clipboard: "doc.on.clipboard.fill"
         case .notes: "note.text"
+        case .todo: "checklist"
         case .shortcuts: "bolt.fill"
         case .mirror: "person.crop.square.fill"
         }
     }
 
     /// Tabs with a text field take keyboard focus.
-    var wantsKeyboard: Bool { self == .notes || self == .shortcuts }
+    var wantsKeyboard: Bool { self == .notes || self == .shortcuts || self == .todo }
 
     static func enabled(_ s: Settings) -> [IslandTab] {
         allCases.filter {
@@ -86,6 +87,7 @@ enum IslandTab: String, CaseIterable, Hashable {
             case .shelf: s.shelfEnabled
             case .clipboard: s.clipboardEnabled
             case .notes: s.notesEnabled
+            case .todo: s.todoEnabled
             case .shortcuts: s.shortcutsEnabled
             case .mirror: s.mirrorEnabled
             default: true

@@ -671,7 +671,7 @@ struct HomePane: View {
             Section {
                 Button("Reset to the default layout") {
                     settings.homeOrder = HomeModule.allCases
-                    for m in [HomeModule.agenda, .worldClock, .macBattery, .systemStats, .weather] { settings.setOnHome(m, false) }
+                    for m in [HomeModule.agenda, .worldClock, .macBattery, .systemStats, .weather, .todo] { settings.setOnHome(m, false) }
                     settings.quickActionItems = QuickActionItem.defaults
                     settings.homeShowMedia = true
                     settings.homeShowTasks = true
@@ -713,6 +713,7 @@ struct FeaturesPane: View {
                 Toggle("Shelf: drop files on the notch", isOn: $settings.shelfEnabled)
                 Toggle("Clipboard history", isOn: $settings.clipboardEnabled)
                 Toggle("Notes", isOn: $settings.notesEnabled)
+                Toggle("To-do list", isOn: $settings.todoEnabled)
                 Toggle("Shortcuts", isOn: $settings.shortcutsEnabled)
                 Toggle("Mirror: check your camera before a call", isOn: $settings.mirrorEnabled)
             } header: {

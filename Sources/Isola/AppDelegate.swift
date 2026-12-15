@@ -263,6 +263,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "outputs": state.quick.refreshOutputs(); NSLog("Isola outputs %@ current %d", state.quick.outputs.map(\.name).joined(separator: ", "), state.quick.currentOutput)
         case let c where c.hasPrefix("settings:"): settingsWindow.show(pane: SettingsPane(rawValue: String(c.dropFirst(9))))
         case "settings-close": settingsWindow.close()
+        case "media-sample": state.nowPlaying.injectSample()
         case "check-updates": Updater.shared.checkNow()
         case let c where c.hasPrefix("theme:"): settings.themeID = String(c.dropFirst(6))
         case let c where c.hasPrefix("style:"): if let st = ExpandedStyle(rawValue: String(c.dropFirst(6))) { settings.expandedStyle = st }

@@ -1212,21 +1212,39 @@ struct MusicPlayer: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 30) {
+        HStack(spacing: 0) {
+            // Shuffle and repeat sit at the edges, dimmed when off, like the Music app.
+            button("shuffle", size: 12, tint: nowPlaying.shuffleOn == true ? style.accent : style.text.opacity(0.55),
+                   help: nowPlaying.shuffleOn == true ? "Shuffle is on" : "Shuffle") { nowPlaying.toggleShuffle() }
             Spacer()
-            button("backward.fill", size: 15) { nowPlaying.send(.previous) }
-            button(nowPlaying.isPlaying ? "pause.fill" : "play.fill", size: 20) { nowPlaying.send(.togglePlayPause) }
-            button("forward.fill", size: 15) { nowPlaying.send(.next) }
+            HStack(spacing: 18) {
+                button("gobackward.10", size: 14, help: "Back 10 seconds") { nowPlaying.skip(by: -10) }
+                    .disabled(nowPlaying.duration <= 0)
+                button("backward.fill", size: 15, help: "Previous") { nowPlaying.send(.previous) }
+                button(nowPlaying.isPlaying ? "pause.fill" : "play.fill", size: 20, help: nowPlaying.isPlaying ? "Pause" : "Play") {
+                    nowPlaying.send(.togglePlayPause)
+                }
+                button("forward.fill", size: 15, help: "Next") { nowPlaying.send(.next) }
+                button("goforward.10", size: 14, help: "Forward 10 seconds") { nowPlaying.skip(by: 10) }
+                    .disabled(nowPlaying.duration <= 0)
+            }
             Spacer()
+            button(nowPlaying.repeatMode == .one ? "repeat.1" : "repeat", size: 12,
+                   tint: [.one, .all].contains(nowPlaying.repeatMode) ? style.accent : style.text.opacity(0.55),
+                   help: nowPlaying.repeatMode == .one ? "Repeating this song" : nowPlaying.repeatMode == .all ? "Repeating all" : "Repeat") {
+                nowPlaying.cycleRepeat()
+            }
         }
     }
 
-    private func button(_ symbol: String, size: CGFloat, action: @escaping () -> Void) -> some View {
+    private func button(_ symbol: String, size: CGFloat, tint: Color? = nil, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: size)).foregroundStyle(style.text).frame(width: 30, height: 26)
+            Image(systemName: symbol).font(.system(size: size)).foregroundStyle(tint ?? style.text).frame(width: 30, height: 26)
                 .contentShape(Rectangle())
+                .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(PressScaleStyle())
+        .help(help)
     }
 }
 

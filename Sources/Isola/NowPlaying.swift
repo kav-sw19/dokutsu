@@ -11,6 +11,10 @@ final class NowPlaying: ObservableObject {
     @Published private(set) var duration: Double = 0
     @Published private(set) var appIcon: NSImage?
     @Published private(set) var appBundleID: String?
+    /// From the player when it reports them (Music and Spotify do); nil when unknown.
+    @Published private(set) var shuffleOn: Bool?
+    @Published private(set) var repeatMode: RepeatMode?
+    enum RepeatMode { case off, one, all }
     private var elapsedAtTimestamp: Double = 0
     private var timestamp: Date?
     private var rate: Double = 1
@@ -23,7 +27,7 @@ final class NowPlaying: ObservableObject {
     private var restartDelay: TimeInterval = 1
 
     // MediaRemote command numbers.
-    enum Command: Int { case play = 0, pause = 1, togglePlayPause = 2, next = 4, previous = 5 }
+    enum Command: Int { case play = 0, pause = 1, togglePlayPause = 2, next = 4, previous = 5, advanceShuffle = 6, advanceRepeat = 7 }
 
     private var bridgePaths: (script: String, lib: String)? {
         let bundle = Bundle.main
@@ -92,6 +96,29 @@ final class NowPlaying: ObservableObject {
         runSend(["NI_CMD": String(command.rawValue)])
     }
 
+    /// Debug hook: show a made-up track (nothing is sent to a real player until you press something).
+    func injectSample() {
+        title = "Soft Signal"; artist = "Island Sessions"; album = ""
+        duration = 214; elapsedAtTimestamp = 43; timestamp = Date(); isPlaying = false
+        shuffleOn = true; repeatMode = .one
+    }
+
+    /// Jumps back or forward by `seconds`, staying inside the track.
+    func skip(by seconds: Double) {
+        let target = currentElapsed() + seconds
+        seek(to: duration > 0 ? min(max(0, target), max(0, duration - 1)) : max(0, target))
+    }
+
+    func toggleShuffle() {
+        if let on = shuffleOn { shuffleOn = !on } // optimistic; the stream corrects it
+        send(.advanceShuffle)
+    }
+
+    func cycleRepeat() {
+        repeatMode = switch repeatMode { case .off?: .all; case .all?: .one; case .one?: .off; case nil: nil }
+        send(.advanceRepeat)
+    }
+
     func seek(to seconds: Double) {
         elapsedAtTimestamp = seconds
         timestamp = Date()
@@ -135,6 +162,9 @@ final class NowPlaying: ObservableObject {
         elapsedAtTimestamp = info["ElapsedTime"] as? Double ?? 0
         if let ts = info["Timestamp"] as? Double { timestamp = Date(timeIntervalSince1970: ts) } else { timestamp = Date() }
         isPlaying = (obj["playing"] as? Bool) ?? ((obj["playing"] as? Int) == 1)
+        // MediaRemote: shuffle 1 off, 2 albums, 3 songs; repeat 1 off, 2 one, 3 all; 0 or missing is unknown.
+        shuffleOn = switch info["ShuffleMode"] as? Int { case 1?: false; case 2?, 3?: true; default: nil }
+        repeatMode = switch info["RepeatMode"] as? Int { case 1?: .off; case 2?: .one; case 3?: .all; default: nil }
 
         switch obj["artwork"] as? String {
         case "new":

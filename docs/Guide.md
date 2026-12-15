@@ -10,12 +10,14 @@ Settings has seven sections, each with a one-line description in the sidebar: **
 
 | Tab | What's in it |
 |---|---|
-| **Home** | The music player (artwork, seekable progress, the current lyric line wrapping to two lines, controls), or the clock. Below it, as you enable them: Claude Code approval cards, your next meeting with **Join**, running tasks, the timer, quick actions, external drives with Eject, Bluetooth device batteries, and your last three downloads. |
+| **Home** | The music player (artwork, seekable progress, the current lyric line wrapping to two lines, shuffle, back and forward 10 seconds, repeat), or the clock. Below it, as you enable them: Claude Code approval cards, your next meeting with **Join**, running tasks, the timer, quick actions, external drives with Eject, Bluetooth device batteries, your last three downloads, and (off by default) today's agenda, weather, your next to-do, a world clock, Mac battery and system stats. Arrange them in Settings → Home. |
 | **Timer** | Three modes. **Timer**: 1 to 45 minute presets, +1 min, pause. **Pomodoro**: 25 minutes of focus and 5 of break, with 15 after every fourth round; each phase starts by itself. **Stopwatch**: tenths of a second, with pause and reset. |
 | **Shelf** | Files you dropped on the notch, or new screenshots you sent there. Drag them out, double-click to open, AirDrop them or reveal them in Finder. The shelf survives restarts. |
 | **Clipboard** | The last 20 things you copied; click one to copy it again. Pin a clip to keep it, even after Clear. Links get **Open**, email addresses get **Email**, and hex colours show a swatch. Known concealed pasteboard types are skipped, but not all secrets are marked. |
 | **Notes** | One scratchpad, saved as you type. |
+| **To-do** | Type and press Return to add; tick to finish (finished items move to the end); **Clear done** tidies up. Turn it on in Settings → Features. |
 | **Shortcuts** | Your Apple Shortcuts, searchable, one click (or Return) to run. |
+| **Mirror** | Your camera, mirrored, to check how you look before a call. The camera runs only while this tab is open. Turn it on in Settings → Features. |
 
 **Quick actions** on Home:
 - **Keep Awake**: click to keep the Mac awake until you turn it off, or right-click for 15 minutes to 4 hours.
@@ -73,6 +75,10 @@ Open **Settings** from the cog at the right of the open island, or from the menu
 - **Details**: your own accent colour, font (System, Rounded, Mono, Serif), island size, motion (Snappy, Smooth, Bouncy, Reduced) and hover delay, all shown in a live preview.
 - **Privacy**: request exclusion from captures. Some screen-sharing and recording tools can still include the island. Hide sensitive content before sharing.
 
+### Weather
+
+Turn on **Weather** in Settings → Home. It shows the temperature now, today's high and low and the chance of rain, from [Open-Meteo](https://open-meteo.com) (free, no account). The place starts as the city in your Mac's time zone, so no location permission is needed. Search for another city in Settings → Home. It refreshes at most every 30 minutes, and only while Home is open.
+
 ## notchctl
 
 The command-line tool is inside the app. No extra installation is required. With Isola running from Applications, try this in Terminal:
@@ -103,7 +109,9 @@ Enable **Settings → Features → Claude Code approvals** to see interactive re
 2. Choose **Settings → Developer → Copy hooks**. Back up your existing `~/.claude/settings.json` and merge the copied hooks into it. Keep existing entries. The hooks use the bundled executable’s full path, so no PATH change is needed.
 3. Start a new Claude Code session. The island can now show activity, notifications and permission requests. Review the full command in your terminal if the compact view is shortened.
 
-Choose **Deny** or **Allow** on the island. **Terminal** or a 60-second timeout returns the decision to Claude Code. Remove the added hooks before moving or deleting the app.
+Choose **Deny** or **Allow** on the island. **Terminal** or a 60-second timeout returns the decision to Claude Code.
+
+**Terminal** also brings the exact tab forward in Terminal, iTerm2 or Ghostty, including a tmux pane inside one. Editors and other terminals come to the front as an app. While Claude is working, its row on Home does the same when clicked. Hover over the row to see **Stop**, which presses Esc in that terminal to interrupt the turn (Ghostty, iTerm2 and tmux only). The first time, macOS asks to let Isola control your terminal app (Automation). Remove the added hooks before moving or deleting the app.
 
 ## Troubleshooting
 

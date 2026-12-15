@@ -46,16 +46,16 @@ brew install --cask kav-sw19/tap/isola
 
 | Tool | What it does |
 | :--- | :--- |
-| **Now Playing** | Read synced lyrics, scrub through a song, swipe to skip or scroll to change volume. When playback stops, the clock takes over. |
-| **Meetings** | See the next event and join Teams, Zoom or Google Meet from Home. Add today’s agenda and clocks for other cities. |
+| **Now Playing** | Read synced lyrics, scrub through a song, jump 10 seconds, shuffle or repeat. Swipe to skip or scroll to change volume. When playback stops, the clock takes over. |
+| **Your day** | See the next meeting and join Teams, Zoom or Google Meet from Home. Add today’s agenda, the weather, a to-do list and clocks for other cities. Check your camera in Mirror before a call. |
 | **Focus** | Start a countdown, work in Pomodoro rounds or run a stopwatch. The timer stays visible when the island closes. |
 | **Shelf** | Drop files on the notch, switch apps and drag them back out. Send via AirDrop, grab a screenshot or find your last three downloads. |
-| **Clipboard & Notes** | Reuse recent copies, pin text and links, preview colours or jot down an idea in an autosaved scratchpad. |
+| **Clipboard, Notes & To-do** | Reuse recent copies, pin text and links, preview colours, jot down an idea in an autosaved scratchpad, or tick things off a to-do list. |
 | **Quick actions** | Mute the mic, keep your Mac awake, switch audio output, pick a colour or run an Apple Shortcut. Add lock, capture, display sleep and Dark Mode. |
-| **System status** | See volume, brightness, AirPods, charging, drives, network, VPN and Focus changes. Add battery, CPU and memory to Home. Quiet mode cuts interruptions in full screen. |
-| **Developer tools** | Follow builds with [notchctl](docs/Guide.md#notchctl) and review [Claude Code requests](docs/Guide.md#claude-code) without searching for the right terminal. |
+| **System status** | See volume, brightness, keyboard backlight, AirPods, charging, drives, network, VPN and Focus changes. Add battery, CPU and memory to Home. Quiet mode cuts interruptions in full screen. |
+| **Developer tools** | Follow builds with [notchctl](docs/Guide.md#notchctl) and review [Claude Code requests](docs/Guide.md#claude-code). One click jumps to the exact terminal tab, in Terminal, iTerm2, Ghostty or tmux, and Stop interrupts the agent. |
 
-**Keep only what you use.** Reorder Home in Settings, choose an attached or floating island, and try one of nine themes or make your own. Adjust size, font, hover delay and motion. [Explore all controls →](docs/Guide.md#make-it-yours)
+**Keep only what you use.** Press **⌃⌥N** to open the island from anywhere. Settings keeps the island open as you change it, so you see each change live. Reorder Home, choose an attached or floating island, and try one of nine themes or make your own. Adjust size, font, hover delay and motion. [Explore all controls →](docs/Guide.md#make-it-yours)
 
 ## Permissions & privacy
 
@@ -73,7 +73,8 @@ The default **Normal** preset enables clipboard history and synced lyrics. Some 
 | Calendar | Meeting countdowns, Join and agenda. |
 | Bluetooth | Supported headphone connections and battery information. |
 | Downloads / screenshot folder | Recent downloads and new screenshot detection, respectively. |
-| Automation (System Events) | The optional Dark Mode action. |
+| Automation | The optional Dark Mode action (System Events), and switching to an agent's terminal (Terminal, iTerm2 or Ghostty). |
+| Camera | The optional Mirror tab, only while it's open. |
 | Full Disk Access | Optional Focus status detection on restricted systems. Leave this broad permission off unless you specifically want that feature. |
 
 Screen-sharing tools can still capture the island. Hide sensitive content before presenting.

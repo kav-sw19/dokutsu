@@ -523,8 +523,8 @@ struct QuickActionsRow: View {
                     }
                 }
             } label: {
-                // Just the speaker; the menu and the tooltip name the device.
-                CapsuleLabel { Image(systemName: "speaker.wave.2.fill").frame(minWidth: 16) }
+                // The speaker and a short name for where sound is going ("Speakers", "AirPods", "Display").
+                CapsuleLabel { Label(QuickActionsRow.friendlyOutputName(outputName), systemImage: "speaker.wave.2.fill") }
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
             .help("Sound output: \(outputName)")
@@ -540,6 +540,20 @@ struct QuickActionsRow: View {
             }
             .help("Switch between Light and Dark")
         }
+    }
+
+    /// A short everyday name for an audio output: "MacBook Air Speakers" → "Speakers",
+    /// "Kav's AirPods Pro" → "AirPods", a monitor → "Display", anything else its own name, kept short.
+    static func friendlyOutputName(_ name: String) -> String {
+        let n = name.lowercased()
+        if n.contains("airpods") { return "AirPods" }
+        if n.contains("beats") { return "Beats" }
+        if n.contains("speaker") { return "Speakers" }
+        if n.contains("headphone") || n.contains("external") { return "Headphones" }
+        if n.contains("display") || n.contains("hdmi") || n.contains("displayport") || n.contains("studio display") || n.contains("monitor") { return "Display" }
+        if n.contains("homepod") { return "HomePod" }
+        if n.contains("airplay") || n.contains("apple tv") { return "AirPlay" }
+        return name.count > 12 ? String(name.prefix(11)) + "…" : name
     }
 
     private var outputName: String { quick.outputs.first { $0.id == quick.currentOutput }?.name ?? "Output" }

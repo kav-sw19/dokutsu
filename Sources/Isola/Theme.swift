@@ -34,6 +34,9 @@ struct Theme: Codable, Hashable, Identifiable {
     /// Translucent Liquid Glass material behind the expanded island, tinted with `background`.
     var glass: Bool = false
     var builtIn: Bool = false
+    /// A picture that fills the open island (Resources/Scenes/<scene>.jpg). Its subject sits on the right;
+    /// the left is shaded so text stays readable.
+    var scene: String? = nil
 
     static let midnight = Theme(id: "midnight", name: "Midnight", background: RGBA(hex: "000000"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "0A84FF"), builtIn: true)
     static let builtIns: [Theme] = [
@@ -47,6 +50,32 @@ struct Theme: Codable, Hashable, Identifiable {
         Theme(id: "solarized", name: "Solarized", background: RGBA(hex: "002B36"), text: RGBA(hex: "EEE8D5"), accent: RGBA(hex: "B58900"), builtIn: true),
         Theme(id: "forest", name: "Forest", background: RGBA(hex: "0F1A14"), text: RGBA(hex: "E3EFE6"), accent: RGBA(hex: "4ADE80"), builtIn: true),
     ]
+
+    /// Picture themes. `background` is the scene's darkest tone, used while the picture loads and for the
+    /// shading; the accent is picked from the picture.
+    static let scenes: [Theme] = [
+        Theme(id: "scene-blossom", name: "Cherry Blossom", background: RGBA(hex: "2A1A22"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FF8FB8"), builtIn: true, scene: "blossom"),
+        Theme(id: "scene-otter", name: "Sea Otter", background: RGBA(hex: "06343A"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "5EE6D8"), builtIn: true, scene: "otter"),
+        Theme(id: "scene-aurora", name: "Aurora", background: RGBA(hex: "050B18"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "6EF5A8"), builtIn: true, scene: "aurora"),
+        Theme(id: "scene-koi", name: "Koi Pond", background: RGBA(hex: "0A2236"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FF8A3D"), builtIn: true, scene: "koi"),
+        Theme(id: "scene-neon", name: "Neon Night", background: RGBA(hex: "120B1C"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FF4FD8"), builtIn: true, scene: "neon"),
+        Theme(id: "scene-fox", name: "Autumn Fox", background: RGBA(hex: "1E0F06"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFB347"), builtIn: true, scene: "fox"),
+    ]
+
+    /// The scene picture, loaded once from the app's Resources/Scenes.
+    var sceneImage: NSImage? { scene.flatMap(SceneImages.image) }
+}
+
+enum SceneImages {
+    private static var cache: [String: NSImage] = [:]
+    static func image(_ name: String) -> NSImage? {
+        if let hit = cache[name] { return hit }
+        let url = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Scenes")
+            ?? Bundle.main.resourceURL?.appendingPathComponent("Scenes/\(name).jpg")
+        guard let url, let image = NSImage(contentsOf: url) else { return nil }
+        cache[name] = image
+        return image
+    }
 }
 
 enum FontStyle: String, CaseIterable, Identifiable {
@@ -142,6 +171,8 @@ struct IslandStyle {
 
     var isLight: Bool { !theme.text.isLight }
     private var isGlass: Bool { theme.glass }
+    /// A picture theme: surfaces darken the picture behind them instead of lightening it.
+    var hasScene: Bool { theme.scene != nil }
 
     var text: Color { theme.text.color }
     /// Secondary information. Light themes need more opacity for the same contrast (≈ 6:1 on Paper).

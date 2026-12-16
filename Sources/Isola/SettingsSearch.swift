@@ -34,6 +34,7 @@ enum SettingsIndex {
 
         // Look
         .init(title: "Theme", pane: .look, section: "Theme", keywords: "midnight liquid glass graphite paper light dark nord dracula rose pine solarized forest colours colors custom"),
+        .init(title: "Scenes", pane: .look, section: "Scenes", keywords: "picture wallpaper background image cherry blossom sakura otter aurora northern lights koi fish neon city fox autumn"),
         .init(title: "Make your own theme", pane: .look, section: "Theme", keywords: "custom duplicate new colours"),
         .init(title: "When open (attached or floating)", pane: .look, section: "Shape and size", keywords: "style floating attached card shape"),
         .init(title: "When closed (black, theme or accent outline)", pane: .look, section: "Shape and size", keywords: "collapsed look outline"),

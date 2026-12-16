@@ -55,7 +55,7 @@ brew install --cask kav-sw19/tap/isola
 | **System status** | See volume, brightness, keyboard backlight, AirPods, charging, drives, network, VPN and Focus changes. Add battery, CPU and memory to Home. Quiet mode cuts interruptions in full screen. |
 | **Developer tools** | Follow builds with [notchctl](docs/Guide.md#notchctl) and review [Claude Code requests](docs/Guide.md#claude-code). One click jumps to the exact terminal tab, in Terminal, iTerm2, Ghostty or tmux, and Stop interrupts the agent. |
 
-**Keep only what you use.** Press **⌃⌥N** to open the island from anywhere. Settings keeps the island open as you change it, so you see each change live. Reorder Home, choose an attached or floating island, and try one of nine themes or make your own. Adjust size, font, hover delay and motion. [Explore all controls →](docs/Guide.md#make-it-yours)
+**Keep only what you use.** Press **⌃⌥N** to open the island from anywhere. Settings keeps the island open as you change it, so you see each change live. Reorder Home, choose an attached or floating island, and try one of nine themes or six picture scenes (cherry blossom, a sea otter, aurora, koi, neon night and an autumn fox), or make your own. Adjust size, font, hover delay and motion. [Explore all controls →](docs/Guide.md#make-it-yours)
 
 ## Permissions & privacy
 

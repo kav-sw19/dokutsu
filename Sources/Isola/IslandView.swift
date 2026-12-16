@@ -516,7 +516,9 @@ struct IslandView: View {
     @ViewBuilder
     private var themeBackground: some View {
         let theme = settings.theme
-        if theme.glass && reduceTransparency {
+        if theme.scene != nil {
+            SceneBackground(theme: theme)
+        } else if theme.glass && reduceTransparency {
             Color(white: 0.11)
         } else if theme.glass {
             // Real Liquid Glass tints itself; the theme colour on top would turn it back into a grey slab.

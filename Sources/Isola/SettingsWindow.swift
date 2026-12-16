@@ -564,7 +564,7 @@ struct LookPane: View {
             }
             Section {
                 LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(settings.allThemes) { theme in
+                    ForEach(settings.allThemes.filter { $0.scene == nil }) { theme in
                         ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
                             .contextMenu {
                                 Button("Duplicate") { settings.duplicate(theme) }
@@ -588,6 +588,19 @@ struct LookPane: View {
                 SearchAnchor("Theme")
             } footer: {
                 Text("Right-click a theme to duplicate or delete it.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    ForEach(Theme.scenes) { theme in
+                        ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                SearchAnchor("Scenes")
+            } footer: {
+                Text("A picture fills the open island. The closed island stays black so it blends with the camera.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if settings.theme.glass {
                 GlassTransparencyNote()
@@ -671,6 +684,16 @@ struct ThemeCard: View {
                             .opacity(0.35)
                     }
                     RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.background.color)
+                    if let image = theme.sceneImage {
+                        // The picture, right-anchored like on the island, with the same shading on the left.
+                        GeometryReader { g in
+                            Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+                                .frame(width: g.size.width, height: g.size.height, alignment: .trailing).clipped()
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
                     HStack(spacing: 6) {
                         Text("Aa").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.text.color)
                         Circle().fill(theme.accent.color).frame(width: 12, height: 12)
@@ -700,7 +723,7 @@ struct ThemePreview: View {
         VStack(spacing: 14) {
             ZStack(alignment: .top) {
                 if style.theme.glass { Rectangle().fill(.ultraThinMaterial) }
-                style.theme.background.color
+                if style.theme.scene != nil { SceneBackground(theme: style.theme) } else { style.theme.background.color }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 4) {
                         ForEach(["house.fill", "timer", "tray.full.fill", "doc.on.clipboard.fill"], id: \.self) { s in

@@ -281,7 +281,7 @@ final class Settings: ObservableObject {
 
     // MARK: Appearance
 
-    var allThemes: [Theme] { Theme.builtIns + customThemes }
+    var allThemes: [Theme] { Theme.builtIns + Theme.scenes + customThemes }
     var theme: Theme { allThemes.first { $0.id == themeID } ?? .midnight }
 
     var style: IslandStyle {

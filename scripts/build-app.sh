@@ -43,6 +43,7 @@ cp "$BIN/Isola" "$BIN/notchctl" "$APP/Contents/MacOS/"
 cp "$BIN/libNIMediaBridge.dylib" "$APP/Contents/Frameworks/"
 ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp Resources/media-bridge.pl Resources/Isola.icns LICENSE "$APP/Contents/Resources/"
+ditto Resources/Scenes "$APP/Contents/Resources/Scenes"
 
 codesign --force --sign "$IDENTITY" "$APP/Contents/Frameworks/libNIMediaBridge.dylib"
 # Sign Sparkle's helpers inside out, then the framework (the same identity as the app, so the installer trusts them).

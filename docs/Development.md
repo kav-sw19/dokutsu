@@ -18,7 +18,7 @@ Run the bundle, not just the executable: Now Playing needs its packaged bridge. 
 | --- | --- |
 | [Isola](../Sources/Isola) | SwiftUI views, AppKit panel, settings, system monitors |
 | [NotchCore](../Sources/NotchCore) | Pure logic for parsing, gestures, timers and system events |
-| [Tests](../Tests/NotchCoreTests) | Unit tests for NotchCore |
+| [Tests](../Tests) | NotchCore logic, theme contrast, Settings search and pin behaviour |
 | [NIMediaBridge](../Sources/NIMediaBridge) | Optional Now Playing integration with private macOS APIs |
 | [notchctl](../Sources/notchctl) | Terminal commands and Claude Code hooks |
 

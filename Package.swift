@@ -35,6 +35,7 @@ let package = Package(
         // Pure logic with no AppKit, so it can be unit tested.
         .target(name: "NotchCore", path: "Sources/NotchCore"),
         .testTarget(name: "NotchCoreTests", dependencies: ["NotchCore"], path: "Tests/NotchCoreTests"),
+        .testTarget(name: "IsolaTests", dependencies: ["Isola"]),
         .target(
             name: "NIMediaBridge",
             path: "Sources/NIMediaBridge",

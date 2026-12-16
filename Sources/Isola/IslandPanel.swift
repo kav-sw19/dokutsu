@@ -68,7 +68,8 @@ final class IslandPanelController {
             case 53: // Esc
                 self.close()
                 return nil
-            case 123, 124 where !typing: // ← →
+            case 123, 124: // ← →
+                guard !typing else { return e }
                 let tabs = IslandTab.enabled(self.state.settings)
                 guard let i = tabs.firstIndex(of: self.model.tab) else { return e }
                 self.model.tab = tabs[(i + (e.keyCode == 124 ? 1 : tabs.count - 1)) % tabs.count]

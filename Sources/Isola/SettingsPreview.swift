@@ -23,8 +23,8 @@ final class IslandPreview: ObservableObject {
         guard active, let model else { active = false; return }
         active = false
         model.pinned = false
-        // Your own pin outlasts Settings.
-        guard !model.userPinned else { return }
+        // Your own pin outlasts Settings, even if the preview had closed the island for a pop-up page.
+        if model.userPinned { model.expanded = true; return }
         model.expanded = false
         model.tab = .home
     }
@@ -33,7 +33,8 @@ final class IslandPreview: ObservableObject {
     func pause() {
         guard active, let model else { return }
         model.pinned = false
-        if model.expanded && !model.hovering && !model.userPinned { model.expanded = false; model.tab = .home }
+        if model.userPinned { model.expanded = true; return }
+        if model.expanded && !model.hovering { model.expanded = false; model.tab = .home }
     }
 
     /// Settings is in front again.
@@ -49,7 +50,7 @@ final class IslandPreview: ObservableObject {
         // Only the open island is held; when closed, hovering opens and closes it as usual.
         model.pinned = open
         model.tab = .home
-        model.expanded = open
+        model.previewExpansion(open)
     }
 
     // MARK: Sample pop-ups

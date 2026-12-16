@@ -151,13 +151,23 @@ final class IslandModel: ObservableObject {
     @Published var hovering = false
     @Published var expanded = false {
         // Any close (Esc, the shortcut, full screen) also ends a pin, so it's never pinned but closed.
-        didSet { if !expanded && userPinned { userPinned = false } }
+        didSet { if !expanded && userPinned && !previewingClose { userPinned = false } }
     }
     @Published var tab: IslandTab = .home
     /// Held open or closed by the Settings preview: moving the pointer away doesn't close it.
     @Published var pinned = false
     /// The pin button in the open island: stays open, with tabs still switchable, until unpinned or closed.
     @Published var userPinned = false
+    private var previewingClose = false
+
+    /// Only a temporary close for a Settings sample preserves the pin. A later Esc or full-screen
+    /// transition is still a real dismissal, even with the same Settings pane on screen.
+    func previewExpansion(_ open: Bool) {
+        previewingClose = !open
+        expanded = open
+        previewingClose = false
+    }
+
     /// Moving the pointer away or clicking elsewhere leaves the island open.
     var heldOpen: Bool { pinned || userPinned }
     @Published var dropTargeted = false

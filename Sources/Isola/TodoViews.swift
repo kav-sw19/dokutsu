@@ -33,40 +33,75 @@ struct TodoTab: View {
     @State private var draft = ""
     @SwiftUI.FocusState private var typing: Bool
 
+    /// The tab's content height for this many items (the island is sized from it).
+    static func contentHeight(items: Int) -> CGFloat {
+        let list = items == 0 ? IslandEmptyState.height
+            : IslandMetrics.listHeight(items: items) + IslandMetrics.listSpacing + IslandMetrics.footer
+        return IslandMetrics.field + 6 + list
+    }
+
     var body: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "plus.circle.fill").font(.system(size: 12)).foregroundStyle(style.accent)
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle.fill").font(.system(size: 14)).foregroundStyle(style.accent).frame(width: 16)
                 TextField("Add a to-do and press Return", text: $draft)
-                    .textFieldStyle(.plain).font(.system(size: 12)).foregroundStyle(style.text)
+                    .textFieldStyle(.plain).font(IslandType.body).foregroundStyle(style.text)
                     .focused($typing)
                     .onSubmit { if todos.add(draft) { draft = "" } }
                     .onExitCommand { typing = false; model.expanded = false; model.tab = .home }
             }
-            .padding(.horizontal, 10).frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(style.surface))
+            .padding(.horizontal, 10).frame(height: IslandMetrics.field)
+            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
 
             if todos.list.items.isEmpty {
-                Text("Nothing to do. Add something above.").font(.system(size: 11)).foregroundStyle(style.tertiary)
-                    .frame(maxWidth: .infinity).frame(height: 70)
+                IslandEmptyState(symbol: "checklist", title: "Nothing on your list.", detail: "Type above and press Return.")
+                    .frame(height: IslandEmptyState.height)
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 2) {
-                        ForEach(todos.list.ordered) { item in TodoItemRow(item: item, todos: todos) }
+                VStack(spacing: IslandMetrics.listSpacing) {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: IslandMetrics.listSpacing) {
+                            ForEach(todos.list.ordered) { item in TodoItemRow(item: item, todos: todos) }
+                        }
                     }
+                    .frame(height: IslandMetrics.listHeight(items: todos.list.items.count))
+                    HStack(spacing: 2) {
+                        Text(todos.list.open.isEmpty ? "All done" : "\(todos.list.open.count) left")
+                            .font(IslandType.caption).foregroundStyle(style.secondary)
+                        Spacer()
+                        Button("Clear done") { todos.clearFinished() }
+                            .buttonStyle(TextActionStyle())
+                            .disabled(todos.list.finished.isEmpty)
+                    }
+                    // The hover capsule's padding sits outside the content edge.
+                    .padding(.trailing, -8)
+                    .frame(height: IslandMetrics.footer)
                 }
-                .frame(height: 70)
-            }
-            HStack {
-                Text(todos.list.open.isEmpty ? "All done" : "\(todos.list.open.count) left")
-                    .font(.system(size: 10)).foregroundStyle(style.tertiary)
-                Spacer()
-                Button("Clear done") { todos.clearFinished() }
-                    .disabled(todos.list.finished.isEmpty)
-                    .font(.system(size: 11, weight: .medium)).buttonStyle(.plain).foregroundStyle(style.secondary)
             }
         }
         .onAppear { DispatchQueue.main.async { typing = true } }
+    }
+}
+
+/// The round tick in front of a to-do. Its glyph sits in the same 16 pt column as the field's ⊕;
+/// the click target is 24 pt. Hovering an open item previews the tick.
+struct TodoTick: View {
+    @Environment(\.islandStyle) private var style
+    let done: Bool
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: done ? "checkmark.circle.fill" : hover ? "checkmark.circle" : "circle")
+                .font(.system(size: 14)).foregroundStyle(done || hover ? style.accent : style.tertiary)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 16, height: IslandMetrics.iconHit)
+                .padding(.horizontal, 4).contentShape(Rectangle()).padding(.horizontal, -4)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(done ? "Mark as not done" : "Mark as done")
     }
 }
 
@@ -78,29 +113,22 @@ struct TodoItemRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button { todos.toggle(item) } label: {
-                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 13)).foregroundStyle(item.done ? style.accent : style.tertiary)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(.plain)
-            .help(item.done ? "Mark as not done" : "Mark as done")
-            Text(item.title).font(.system(size: 12)).lineLimit(1)
+            TodoTick(done: item.done) { todos.toggle(item) }
+            Text(item.title).font(IslandType.bodyEmphasis).lineLimit(1)
                 .strikethrough(item.done, color: style.tertiary)
                 .foregroundStyle(item.done ? style.tertiary : style.text)
             Spacer(minLength: 4)
-            Button { todos.remove(item) } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(style.tertiary)
-            }
-            .buttonStyle(.plain).opacity(hover ? 1 : 0).help("Delete")
+            RowIconButton(symbol: "xmark", help: "Delete") { todos.remove(item) }
+                .padding(.trailing, -6)
+                .opacity(hover ? 1 : 0)
         }
-        .padding(.horizontal, 8).frame(height: 22)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(style.surface.opacity(hover ? 1 : 0)))
+        .padding(.horizontal, 10).frame(height: IslandMetrics.listRow)
+        .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(hover ? style.surface : .clear))
         .onHover { hover = $0 }
     }
 }
 
-/// Home row: the next thing to do, with a tick to finish it.
+/// Home row: the next thing to do, with a tick to finish it. The rest of the row opens the list.
 struct TodoHomeRow: View {
     @Environment(\.islandStyle) private var style
     @ObservedObject var todos: TodoModel
@@ -109,25 +137,22 @@ struct TodoHomeRow: View {
     var body: some View {
         HStack(spacing: 8) {
             if let next = todos.list.open.first {
-                Button { todos.toggle(next) } label: {
-                    Image(systemName: "circle").font(.system(size: 12)).foregroundStyle(style.tertiary)
-                }
-                .buttonStyle(.plain).help("Mark as done")
-                Text(next.title).font(.system(size: 12, weight: .medium)).foregroundStyle(style.text).lineLimit(1)
+                TodoTick(done: false) { todos.toggle(next) }
+                Text(next.title).font(IslandType.bodyEmphasis).foregroundStyle(style.text).lineLimit(1)
                 Spacer(minLength: 4)
                 if todos.list.open.count > 1 {
                     Text("+\(todos.list.open.count - 1) more").font(.system(size: 11)).foregroundStyle(style.secondary)
                 }
             } else {
-                Image(systemName: "checklist").font(.system(size: 12)).foregroundStyle(style.tertiary)
-                Text("Nothing to do").font(.system(size: 11)).foregroundStyle(style.tertiary)
+                Image(systemName: "checklist").font(.system(size: 13)).foregroundStyle(style.tertiary).frame(width: 16)
+                Text("Nothing to do").font(.system(size: 11)).foregroundStyle(style.secondary)
                 Spacer(minLength: 0)
             }
-            Button { model.tab = .todo } label: {
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(style.tertiary)
-            }
-            .buttonStyle(.plain).help("Open the list")
+            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(style.tertiary)
         }
         .modifier(RowBackground())
+        .contentShape(Rectangle())
+        .onTapGesture { model.tab = .todo }
+        .help("Open the list")
     }
 }

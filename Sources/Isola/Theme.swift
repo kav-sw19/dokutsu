@@ -38,7 +38,7 @@ struct Theme: Codable, Hashable, Identifiable {
     static let midnight = Theme(id: "midnight", name: "Midnight", background: RGBA(hex: "000000"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "0A84FF"), builtIn: true)
     static let builtIns: [Theme] = [
         midnight,
-        Theme(id: "glass", name: "Liquid Glass", background: RGBA(r: 0, g: 0, b: 0, a: 0.45), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFFFFF"), glass: true, builtIn: true),
+        Theme(id: "glass", name: "Liquid Glass", background: RGBA(r: 0, g: 0, b: 0, a: 0.30), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFFFFF"), glass: true, builtIn: true),
         Theme(id: "graphite", name: "Graphite", background: RGBA(hex: "1C1C1E"), text: RGBA(hex: "F2F2F7"), accent: RGBA(hex: "FF9F0A"), builtIn: true),
         Theme(id: "paper", name: "Paper", background: RGBA(hex: "F5F5F7"), text: RGBA(hex: "1D1D1F"), accent: RGBA(hex: "0071E3"), builtIn: true),
         Theme(id: "nord", name: "Nord", background: RGBA(hex: "2E3440"), text: RGBA(hex: "ECEFF4"), accent: RGBA(hex: "88C0D0"), builtIn: true),

@@ -108,4 +108,6 @@ Screen-sharing tools can still capture the island. Hide sensitive content before
 
 Use it at home or work, modify it and redistribute it under the [MIT licence](LICENSE). Keep the licence and copyright notice with copies. There’s no separate Pro edition.
 
-[Build & contribute](docs/Development.md) · [Troubleshoot](docs/Guide.md#troubleshooting) · [Report a bug](https://github.com/kav-sw19/isola/issues/new) · [All releases](https://github.com/kav-sw19/isola/releases)
+**Contributions are welcome.** Bug fixes, features, docs and testing on Intel Macs all help. Small changes don’t need permission first; for bigger ones, open an issue to agree the approach. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+[Contribute](CONTRIBUTING.md) · [Build from source](docs/Development.md) · [Troubleshoot](docs/Guide.md#troubleshooting) · [Report a bug](https://github.com/kav-sw19/isola/issues/new) · [All releases](https://github.com/kav-sw19/isola/releases)

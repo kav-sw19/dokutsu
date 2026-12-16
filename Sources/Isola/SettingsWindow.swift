@@ -547,6 +547,9 @@ struct LookPane: View {
             } footer: {
                 Text("Right-click a theme to duplicate or delete it.").font(.caption).foregroundStyle(.secondary)
             }
+            if settings.theme.glass {
+                GlassTransparencyNote()
+            }
             if !settings.theme.builtIn {
                 ThemeEditor(settings: settings, theme: settings.theme)
             }
@@ -1244,5 +1247,41 @@ struct WeatherSettings: View {
         let work = DispatchWorkItem { WeatherMonitor.search(q) { if query == q { results = $0 } } }
         searchWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+    }
+}
+
+
+/// Liquid Glass can only be see-through when macOS allows transparency. With Reduce Transparency on, every
+/// material is drawn solid (Isola included), so say so instead of leaving the glass theme looking broken.
+struct GlassTransparencyNote: View {
+    @State private var reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+
+    var body: some View {
+        Group {
+            if reduced {
+                Section {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "circle.lefthalf.filled").foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Liquid Glass is showing as solid").font(.callout.weight(.medium))
+                            Text("Reduce Transparency is on in your Mac's Accessibility settings, so macOS draws every glass surface solid. Turn it off to see through the island.")
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 8)
+                        Button("Open Display Settings…") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?Display")!)
+                        }
+                        .controlSize(.small)
+                    }
+                }
+            }
+        }
+        // Pick up the change when you come back from System Settings.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
+            reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        }
     }
 }

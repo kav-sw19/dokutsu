@@ -221,14 +221,34 @@ extension EnvironmentValues {
     }
 }
 
-/// NSVisualEffectView for the Liquid Glass theme; forced active because the app never is.
+/// The Liquid Glass theme's material. On macOS 26 it's Apple's real Liquid Glass (NSGlassEffectView), which
+/// shows the desktop through with refraction; earlier systems get the lightest dark blur.
 struct GlassBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
+    /// A light tint keeps white text readable over bright content without hiding what's behind.
+    var tint: NSColor = .black.withAlphaComponent(0.18)
+
+    func makeNSView(context: Context) -> NSView {
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView()
+            glass.style = .regular
+            glass.tintColor = tint
+            glass.cornerRadius = 0 // the island's own shape clips it
+            return glass
+        }
         let v = NSVisualEffectView()
-        v.material = .hudWindow
+        v.material = .popover
         v.blendingMode = .behindWindow
         v.state = .active
         return v
     }
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if #available(macOS 26.0, *), let glass = nsView as? NSGlassEffectView { glass.tintColor = tint }
+    }
+}
+
+/// Whether the glass is Apple's real Liquid Glass (macOS 26), which carries its own tint.
+var hasLiquidGlass: Bool {
+    if #available(macOS 26.0, *) { return true }
+    return false
 }

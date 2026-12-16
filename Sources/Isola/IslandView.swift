@@ -203,6 +203,7 @@ struct IslandView: View {
     @ObservedObject var todos: TodoModel
     let geometry: NotchGeometry
     /// The previous size and open state, to pick the spring for the next change.
+    @State private var transparencyTick = 0
     @State private var lastSize: CGSize = .zero
     @State private var wasExpanded = false
     @GestureState private var pressed = false
@@ -467,6 +468,9 @@ struct IslandView: View {
                              including: pressable ? .all : .subviews)
         .animation(Motion.press) { $0.scaleEffect(pressed && pressable ? 0.98 : 1, anchor: .top) }
         .onDrop(of: [.fileURL], isTargeted: dropBinding, perform: drop)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
+            transparencyTick += 1
+        }
         // A notchless pill arrives from just smaller than itself rather than from nothing.
         .animation(Motion.fade) { $0.opacity(visible ? 1 : 0).scaleEffect(visible || reduce ? 1 : 0.96, anchor: .top) }
         .environment(\.islandStyle, style)
@@ -494,7 +498,8 @@ struct IslandView: View {
         return s
     }
 
-    private var reduceTransparency: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+    /// Follows System Settings › Accessibility › Display › Reduce Transparency, live (see `transparencyChanged`).
+    private var reduceTransparency: Bool { _ = transparencyTick; return NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
 
     @ViewBuilder
     private var themeBackground: some View {
@@ -502,7 +507,8 @@ struct IslandView: View {
         if theme.glass && reduceTransparency {
             Color(white: 0.11)
         } else if theme.glass {
-            ZStack { GlassBackground(); theme.background.color }
+            // Real Liquid Glass tints itself; the theme colour on top would turn it back into a grey slab.
+            ZStack { GlassBackground(); if !hasLiquidGlass { theme.background.color } }
         } else {
             theme.background.color
         }

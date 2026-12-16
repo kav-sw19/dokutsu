@@ -720,9 +720,11 @@ struct IslandView: View {
             } right: {
                 HStack(spacing: 6) {
                     // Who is asking, in the space between the notch and the buttons.
-                    stateWord(request.source ?? "")
+                    // The buttons keep their full size; the requester's name gives way first.
+                    stateWord(request.source ?? "").layoutPriority(-1)
                     Spacer(minLength: 6)
                     ApprovalButtons(request: request) { allow in state.inbox.answer(request, allow: allow) }
+                        .fixedSize()
                 }
             }
             .overlay(alignment: .bottom) { ApprovalCountdown(request: request) }

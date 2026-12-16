@@ -105,7 +105,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .look: "Theme, shape and size"
         case .home: "The first tab: rows and order"
         case .tabs: "Shelf, clipboard, notes, to-do"
-        case .popups: "What shows on the closed island"
+        case .popups: "On the closed island"
         case .behaviour: "Opening, shortcut, full screen"
         case .advanced: "Updates, reset, developer tools"
         }

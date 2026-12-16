@@ -65,7 +65,7 @@ struct WeatherRow: View {
     var body: some View {
         HStack(spacing: 8) {
             if let r = weather.report {
-                Image(systemName: r.symbol).symbolRenderingMode(.multicolor).font(.system(size: 13)).frame(width: 16)
+                Image(systemName: r.symbol).symbolRenderingMode(style.isLight ? .hierarchical : .multicolor).foregroundStyle(style.text).font(.system(size: 13)).frame(width: 16)
                 Text(settings.temperatureUnit.format(r.temperature)).font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(style.text)
                 Text(r.condition).font(IslandType.body).foregroundStyle(style.secondary).lineLimit(1)

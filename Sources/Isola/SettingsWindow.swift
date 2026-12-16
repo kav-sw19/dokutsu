@@ -554,6 +554,14 @@ struct LookPane: View {
     @State private var more = false
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
 
+    private func card(_ theme: Theme) -> some View {
+        ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
+            .contextMenu {
+                Button("Duplicate") { settings.duplicate(theme) }
+                if !theme.builtIn { Button("Delete", role: .destructive) { settings.delete(theme) } }
+            }
+    }
+
     var body: some View {
         Form {
             if !settings.keepIslandOpenInSettings {
@@ -564,13 +572,7 @@ struct LookPane: View {
             }
             Section {
                 LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(settings.allThemes.filter { $0.scene == nil }) { theme in
-                        ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
-                            .contextMenu {
-                                Button("Duplicate") { settings.duplicate(theme) }
-                                if !theme.builtIn { Button("Delete", role: .destructive) { settings.delete(theme) } }
-                            }
-                    }
+                    ForEach(settings.allThemes.filter { $0.scene == nil }) { card($0) }
                     Button { settings.duplicate(settings.theme) } label: {
                         VStack(spacing: 6) {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -591,9 +593,7 @@ struct LookPane: View {
             }
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                    ForEach(Theme.scenes) { theme in
-                        ThemeCard(theme: theme, selected: settings.themeID == theme.id) { settings.themeID = theme.id }
-                    }
+                    ForEach(settings.allThemes.filter { $0.scene != nil }) { card($0) }
                 }
                 .padding(.vertical, 4)
             } header: {
@@ -657,10 +657,12 @@ struct ThemeEditor: View {
     var body: some View {
         Section("Edit “\(theme.name)”") {
             TextField("Name", text: Binding(get: { theme.name }, set: { var t = theme; t.name = $0; settings.update(t) }))
-            ColorPicker("Background", selection: binding(\.background), supportsOpacity: true)
-            ColorPicker("Text", selection: binding(\.text), supportsOpacity: false)
+            if theme.scene == nil {
+                ColorPicker("Background", selection: binding(\.background), supportsOpacity: true)
+                if !theme.glass { ColorPicker("Text", selection: binding(\.text), supportsOpacity: false) }
+                Toggle("Liquid Glass", isOn: Binding(get: { theme.glass }, set: { var t = theme; t.glass = $0; settings.update(t) }))
+            }
             ColorPicker("Accent", selection: binding(\.accent), supportsOpacity: false)
-            Toggle("Liquid Glass", isOn: Binding(get: { theme.glass }, set: { var t = theme; t.glass = $0; settings.update(t) }))
             Button("Delete Theme", role: .destructive) { settings.delete(theme) }
         }
     }

@@ -134,10 +134,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.state.clipboard.recordOwn(text: hex, sourceIcon: icon)
             self.model.show(.color(hex), duration: 2.5)
         }
-        state.shortcuts.onFinished = { [weak self] name, ok in
-            self?.model.show(.notify(NotifyInfo(title: name, subtitle: ok ? "Done" : "Failed", symbol: ok ? "bolt.fill" : "bolt.slash.fill",
-                                                color: ok ? "green" : "red")), duration: 2.5)
-        }
         state.timer.onPomodoroPhase = { [weak self] step in
             let title = step.phase == .focus ? "Focus · round \(step.round)" : "\(step.phase.label) · \(Int(step.duration / 60)) min"
             self?.model.show(.notify(NotifyInfo(title: title, subtitle: step.phase == .focus ? "Back to it" : "Step away",

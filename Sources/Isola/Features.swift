@@ -355,64 +355,6 @@ final class NotesModel: ObservableObject {
     }
 }
 
-// MARK: - Apple Shortcuts
-
-/// Lists and runs your Shortcuts through /usr/bin/shortcuts. The list is read when the tab opens, never in the background.
-final class ShortcutsModel: ObservableObject {
-    @Published private(set) var names: [String] = []
-    @Published private(set) var running: String?
-    @Published var query = ""
-    /// True until the first list arrives, and while a reload runs, so the tab can say "Loading" rather than "No shortcuts".
-    @Published private(set) var loading = true
-    var onFinished: ((String, Bool) -> Void)?
-    private var loaded = false
-
-    var filtered: [String] {
-        query.isEmpty ? names : names.filter { $0.localizedCaseInsensitiveContains(query) }
-    }
-
-    func load(force: Bool = false) {
-        guard force || !loaded else { return }
-        loaded = true
-        loading = true
-        DispatchQueue.global(qos: .userInitiated).async {
-            let output = Self.shell(["list"]) ?? ""
-            let list = output.split(separator: "\n").map(String.init).filter { !$0.isEmpty }.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-            DispatchQueue.main.async { self.names = list; self.loading = false }
-        }
-    }
-
-    func run(_ name: String) {
-        guard running == nil else { return }
-        running = name
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
-        p.arguments = ["run", name]
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        p.terminationHandler = { [weak self] proc in
-            DispatchQueue.main.async {
-                self?.running = nil
-                self?.onFinished?(name, proc.terminationStatus == 0)
-            }
-        }
-        do { try p.run() } catch { running = nil; onFinished?(name, false) }
-    }
-
-    private static func shell(_ args: [String]) -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
-        p.arguments = args
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return nil }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        return String(data: data, encoding: .utf8)
-    }
-}
-
 // MARK: - Synced lyrics (LRCLIB)
 
 /// Time-synced lyrics for the current track from lrclib.net: one request per new track, cached for the session.

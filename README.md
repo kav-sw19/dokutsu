@@ -18,7 +18,7 @@ macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · �
 
 1. [Download **Isola.dmg**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg), open it and drag **Isola** to **Applications**. Eject the disk image.
 2. Open **Isola** from Applications. There’s no Dock icon. The first time, Settings opens on **Start** with a short welcome, and the island stays open above it so you see every change as you make it. Later, **hover over the top centre of your screen** or click there to open the island, and click the **cog on the right** for Settings.
-3. Pick **Minimal** for music and a few indicators, **Everyday** for everyday tools, or **Everything** for Notes, Shortcuts, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
+3. Pick **Minimal** for music and a few indicators, **Everyday** for everyday tools, or **Everything** for Notes, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
 
 > [!IMPORTANT]
 > The app is ad-hoc signed, **not notarised by Apple**. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/isola/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
@@ -51,7 +51,7 @@ brew install --cask kav-sw19/tap/isola
 | **Focus** | Start a countdown, work in Pomodoro rounds or run a stopwatch. The timer stays visible when the island closes. |
 | **Shelf** | Drop files on the notch, switch apps and drag them back out. Send via AirDrop, grab a screenshot or find your last three downloads. |
 | **Clipboard, Notes & To-do** | Reuse recent copies, pin text and links, preview colours, jot down an idea in an autosaved scratchpad, or tick things off a to-do list. |
-| **Quick actions** | Mute the mic, keep your Mac awake, switch audio output, pick a colour or run an Apple Shortcut. Add lock, capture, display sleep and Dark Mode. |
+| **Quick actions** | Mute the mic, keep your Mac awake, switch audio output or pick a colour. Add lock, capture, display sleep and Dark Mode. |
 | **System status** | See volume, brightness, keyboard backlight, AirPods, charging, drives, network, VPN and Focus changes. Add battery, CPU and memory to Home. Quiet mode cuts interruptions in full screen. |
 | **Developer tools** | Follow builds with [notchctl](docs/Guide.md#notchctl) and review [Claude Code requests](docs/Guide.md#claude-code). One click jumps to the exact terminal tab, in Terminal, iTerm2, Ghostty or tmux, and Stop interrupts the agent. |
 

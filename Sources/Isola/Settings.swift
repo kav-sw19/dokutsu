@@ -21,7 +21,7 @@ enum Preset: String, CaseIterable, Identifiable {
         switch self {
         case .minimal: "Music, plus volume, brightness, charger and AirPods pop-ups. Nothing else."
         case .normal: "Adds meetings, Shelf, clipboard, downloads, quick actions, lyrics and more pop-ups."
-        case .advanced: "Everyday, plus Notes, Shortcuts, screenshots on the Shelf and Claude Code approvals."
+        case .advanced: "Everyday, plus Notes, screenshots on the Shelf and Claude Code approvals."
         case .custom: "Your own mix of switches."
         }
     }
@@ -62,7 +62,6 @@ final class Settings: ObservableObject {
     @Published var quickActions: Bool { didSet { feature("quickActions", quickActions) } }
     @Published var recentDownloads: Bool { didSet { feature("recentDownloads", recentDownloads) } }
     @Published var deviceBatteries: Bool { didSet { feature("deviceBatteries", deviceBatteries) } }
-    @Published var shortcutsEnabled: Bool { didSet { feature("shortcutsEnabled", shortcutsEnabled) } }
     @Published var screenshotShelf: Bool { didSet { feature("screenshotShelf", screenshotShelf) } }
     @Published var driveEject: Bool { didSet { feature("driveEject", driveEject) } }
     @Published var agentApprovals: Bool { didSet { feature("agentApprovals", agentApprovals) } }
@@ -135,7 +134,7 @@ final class Settings: ObservableObject {
     /// The switches a preset sets, in display order.
     static let featureKeys: [ReferenceWritableKeyPath<Settings, Bool>] = [
         \.nowPlayingEnabled, \.lyricsEnabled, \.scrollGestures, \.calendarEnabled, \.shelfEnabled, \.clipboardEnabled,
-        \.notesEnabled, \.quickActions, \.recentDownloads, \.deviceBatteries, \.shortcutsEnabled, \.screenshotShelf,
+        \.notesEnabled, \.quickActions, \.recentDownloads, \.deviceBatteries, \.screenshotShelf,
         \.driveEject, \.agentApprovals, \.privacyDots, \.clipboardHUD, \.downloadsHUD, \.chargerHUD, \.networkHUD,
         \.replaceSystemHUD, \.showVolumeHUD, \.showBrightnessHUD, \.showCapsLockHUD, \.showAirPodsHUD, \.showFocusHUD,
     ]
@@ -186,7 +185,6 @@ final class Settings: ObservableObject {
         quickActions = defaults.bool(forKey: "quickActions")
         recentDownloads = defaults.bool(forKey: "recentDownloads")
         deviceBatteries = defaults.bool(forKey: "deviceBatteries")
-        shortcutsEnabled = defaults.bool(forKey: "shortcutsEnabled")
         screenshotShelf = defaults.bool(forKey: "screenshotShelf")
         driveEject = defaults.bool(forKey: "driveEject")
         agentApprovals = defaults.bool(forKey: "agentApprovals")
@@ -271,7 +269,7 @@ final class Settings: ObservableObject {
         \.nowPlayingEnabled: "nowPlayingEnabled", \.lyricsEnabled: "lyricsEnabled", \.scrollGestures: "scrollGestures",
         \.calendarEnabled: "calendarEnabled", \.shelfEnabled: "shelfEnabled", \.clipboardEnabled: "clipboardEnabled",
         \.notesEnabled: "notesEnabled", \.quickActions: "quickActions", \.recentDownloads: "recentDownloads",
-        \.deviceBatteries: "deviceBatteries", \.shortcutsEnabled: "shortcutsEnabled", \.screenshotShelf: "screenshotShelf",
+        \.deviceBatteries: "deviceBatteries", \.screenshotShelf: "screenshotShelf",
         \.driveEject: "driveEject", \.agentApprovals: "agentApprovals", \.privacyDots: "privacyDots",
         \.clipboardHUD: "clipboardHUD", \.downloadsHUD: "downloadsHUD", \.chargerHUD: "chargerHUD",
         \.networkHUD: "networkHUD", \.replaceSystemHUD: "replaceSystemHUD", \.showVolumeHUD: "showVolumeHUD",

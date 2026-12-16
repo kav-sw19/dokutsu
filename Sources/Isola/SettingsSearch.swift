@@ -71,7 +71,6 @@ enum SettingsIndex {
         .init(title: "Clipboard history", pane: .tabs, section: "Tabs", keywords: "copy paste pins"),
         .init(title: "Notes", pane: .tabs, section: "Tabs", keywords: "scratchpad"),
         .init(title: "To-do list", pane: .tabs, section: "Tabs", keywords: "todo tasks"),
-        .init(title: "Shortcuts", pane: .tabs, section: "Tabs", keywords: "apple shortcuts automation run"),
         .init(title: "Mirror", pane: .tabs, section: "Tabs", keywords: "camera webcam"),
 
         // Pop-ups

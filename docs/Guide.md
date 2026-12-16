@@ -16,7 +16,6 @@ Not sure where something is? Type in the search field at the top of the Settings
 | **Clipboard** | The last 20 things you copied; click one to copy it again. Pin a clip to keep it, even after Clear. Links get **Open**, email addresses get **Email**, and hex colours show a swatch. Known concealed pasteboard types are skipped, but not all secrets are marked. |
 | **Notes** | One scratchpad, saved as you type. |
 | **To-do** | Type and press Return to add; tick to finish (finished items move to the end); **Clear done** tidies up. Turn it on in Settings → Tabs. |
-| **Shortcuts** | Your Apple Shortcuts, searchable, one click (or Return) to run. |
 | **Mirror** | Your camera, mirrored, to check how you look before a call. The camera runs only while this tab is open. Turn it on in Settings → Tabs. |
 
 **Quick actions** on Home:
@@ -66,7 +65,7 @@ Open **Settings** from the cog at the right of the open island, or from the menu
 - **Presets**:
   - **Minimal** is music plus the volume, brightness, charger and AirPods pop-ups.
   - **Everyday** adds meetings, Shelf, clipboard, downloads, quick actions, lyrics and more pop-ups.
-  - **Everything** adds Notes, Shortcuts, screenshots on the Shelf and Claude Code approvals. To-do, Mirror and the extra Home rows are separate: turn them on in Tabs and Home.
+  - **Everything** adds Notes, screenshots on the Shelf and Claude Code approvals. To-do, Mirror and the extra Home rows are separate: turn them on in Tabs and Home.
   - Change any switch and you're on **Custom**. Picking a preset then asks before it replaces your switches.
 - **Themes**: Midnight, Liquid Glass, Graphite, Paper (light), Nord, Dracula, Rosé Pine, Solarized and Forest. Right-click a theme to duplicate or delete it, then edit its background, text and accent colours and turn glass on or off. On a notched Mac the collapsed island stays black so it blends with the camera, and takes on the theme as it opens.
 - **Home layout**: arrange the Home tab like Control Centre, in Settings → Home. **On Home** lists the rows that are on (music or clock, next meeting, running tasks, timer, quick actions, USB drives, device batteries, recent downloads), in order; move them up or down, or switch them off. **Add to Home** lists the rest; a row you add goes to the bottom. Rows with settings of their own, like quick actions and weather, have an Options button that jumps to them.

@@ -84,7 +84,7 @@ enum Activity: Equatable {
 }
 
 enum IslandTab: String, CaseIterable, Hashable {
-    case home, timer, shelf, clipboard, notes, todo, shortcuts, mirror
+    case home, timer, shelf, clipboard, notes, todo, mirror
 
     /// Outline symbols; the tab bar fills the selected one.
     var symbol: String {
@@ -95,7 +95,6 @@ enum IslandTab: String, CaseIterable, Hashable {
         case .clipboard: "doc.on.clipboard"
         case .notes: "note.text"
         case .todo: "checklist"
-        case .shortcuts: "bolt"
         case .mirror: "person.crop.square"
         }
     }
@@ -109,7 +108,6 @@ enum IslandTab: String, CaseIterable, Hashable {
         case .clipboard: "Clipboard"
         case .notes: "Notes"
         case .todo: "To-do"
-        case .shortcuts: "Shortcuts"
         case .mirror: "Mirror"
         }
     }
@@ -123,13 +121,12 @@ enum IslandTab: String, CaseIterable, Hashable {
         case .clipboard: "Clipboard: your last 20 copies"
         case .notes: "Notes: a scratchpad"
         case .todo: "To-do list"
-        case .shortcuts: "Shortcuts: run one from here"
         case .mirror: "Mirror: check your camera"
         }
     }
 
     /// Tabs with a text field take keyboard focus.
-    var wantsKeyboard: Bool { self == .notes || self == .shortcuts || self == .todo }
+    var wantsKeyboard: Bool { self == .notes || self == .todo }
 
     static func enabled(_ s: Settings) -> [IslandTab] {
         allCases.filter {
@@ -138,7 +135,6 @@ enum IslandTab: String, CaseIterable, Hashable {
             case .clipboard: s.clipboardEnabled
             case .notes: s.notesEnabled
             case .todo: s.todoEnabled
-            case .shortcuts: s.shortcutsEnabled
             case .mirror: s.mirrorEnabled
             default: true
             }

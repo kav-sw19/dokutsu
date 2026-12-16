@@ -26,7 +26,6 @@ final class AppState {
     let batteries = DeviceBatteries()
     let lyrics = LyricsModel()
     let stats = SystemStats()
-    let shortcuts = ShortcutsModel()
     let mirror = CameraMirror()
     let todos = TodoModel()
     let weather = WeatherMonitor.shared
@@ -388,7 +387,6 @@ struct IslandView: View {
             case .clipboard: ClipboardTab.contentHeight(items: clipboard.items.count)
             case .notes: NotesTab.contentHeight
             case .todo: TodoTab.contentHeight(items: todos.list.items.count)
-            case .shortcuts: ShortcutsTab.contentHeight
             case .mirror: MirrorTab.height
             }
             // The same space under the tab row and above the bottom edge on every tab.

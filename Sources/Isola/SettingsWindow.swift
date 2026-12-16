@@ -338,7 +338,7 @@ struct StartPane: View {
 
             Section {
                 ShortcutRow(symbol: SettingsPane.home.symbol, title: "Arrange the Home tab", detail: "Music, meetings, timer and more, in your order") { nav.pane = .home }
-                ShortcutRow(symbol: SettingsPane.tabs.symbol, title: "Turn tabs on or off", detail: "Shelf, clipboard, notes, to-do, Shortcuts, Mirror") { nav.pane = .tabs }
+                ShortcutRow(symbol: SettingsPane.tabs.symbol, title: "Turn tabs on or off", detail: "Shelf, clipboard, notes, to-do, Mirror") { nav.pane = .tabs }
                 ShortcutRow(symbol: SettingsPane.popups.symbol, title: "Choose your pop-ups", detail: "Volume, AirPods, charger, live activities…") { nav.pane = .popups }
             } header: {
                 StepHeader(number: 3, title: "Choose what you see")
@@ -970,7 +970,6 @@ struct TabsPane: View {
                 Toggle("Clipboard history", isOn: $settings.clipboardEnabled)
                 Toggle("Notes", isOn: $settings.notesEnabled)
                 Toggle("To-do list", isOn: $settings.todoEnabled)
-                Toggle("Shortcuts", isOn: $settings.shortcutsEnabled)
                 Toggle("Mirror: check your camera before a call", isOn: $settings.mirrorEnabled)
             } header: {
                 SearchAnchor("Tabs")

@@ -95,7 +95,6 @@ struct ExpandedView: View {
                 case .clipboard: ClipboardTab(clipboard: state.clipboard)
                 case .notes: NotesTab(notes: state.notes, model: state.model)
                 case .todo: TodoTab(todos: state.todos, model: state.model)
-                case .shortcuts: ShortcutsTab(shortcuts: state.shortcuts)
                 case .mirror: MirrorTab(mirror: state.mirror)
                 }
             }
@@ -1192,82 +1191,6 @@ struct NotesTab: View {
         }
         confirmingClear = false
         notes.text = ""
-    }
-}
-
-// MARK: Shortcuts
-
-struct ShortcutsTab: View {
-    @Environment(\.islandStyle) private var style
-    @ObservedObject var shortcuts: ShortcutsModel
-    @SwiftUI.FocusState private var searching: Bool
-    private let columns = [GridItem(.adaptive(minimum: 128), spacing: IslandMetrics.listSpacing)]
-
-    /// Three rows of tiles (or the empty state in the same space).
-    static let gridHeight: CGFloat = 3 * IslandMetrics.listRow + 2 * IslandMetrics.listSpacing
-    static let contentHeight = IslandMetrics.field + 6 + gridHeight
-
-    var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                // Nothing to search until there are shortcuts; Reload stays available.
-                Group {
-                    Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(style.tertiary)
-                    TextField("Search shortcuts", text: $shortcuts.query)
-                        .textFieldStyle(.plain).font(IslandType.body).foregroundStyle(style.text)
-                        .focused($searching)
-                        .onSubmit { if let first = shortcuts.filtered.first { shortcuts.run(first) } }
-                }
-                .disabled(shortcuts.names.isEmpty)
-                .opacity(shortcuts.names.isEmpty ? 0.5 : 1)
-                RowIconButton(symbol: "arrow.clockwise", help: "Reload the list") { shortcuts.load(force: true) }
-                    .padding(.trailing, -6)
-            }
-            .padding(.horizontal, 10).frame(height: IslandMetrics.field)
-            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
-                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
-            Group {
-                if shortcuts.names.isEmpty && shortcuts.loading {
-                    IslandEmptyState(symbol: "bolt", loading: true, title: "Loading your shortcuts…")
-                } else if shortcuts.names.isEmpty {
-                    IslandEmptyState(symbol: "bolt", title: "No shortcuts yet.", actionTitle: "Open Shortcuts") {
-                        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Shortcuts.app"))
-                    }
-                } else if shortcuts.filtered.isEmpty {
-                    IslandEmptyState(symbol: "magnifyingglass", title: "No shortcuts match “\(shortcuts.query)”.")
-                } else {
-                    ScrollView(.vertical, showsIndicators: false) {
-                        LazyVGrid(columns: columns, spacing: IslandMetrics.listSpacing) {
-                            ForEach(shortcuts.filtered, id: \.self) { name in tile(name) }
-                        }
-                    }
-                }
-            }
-            .frame(height: Self.gridHeight)
-        }
-        .onAppear { shortcuts.load(); DispatchQueue.main.async { searching = true } }
-    }
-
-    private func tile(_ name: String) -> some View {
-        Button { shortcuts.run(name) } label: {
-            HStack(spacing: 6) {
-                if shortcuts.running == name { Spinner(color: style.accent).frame(width: 10, height: 10) }
-                else { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(Self.tint(name)) }
-                Text(name).font(IslandType.label).foregroundStyle(style.text).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10).frame(height: IslandMetrics.listRow)
-            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
-                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleStyle())
-    }
-
-    /// A stable colour per shortcut, like the Shortcuts app's tiles.
-    static func tint(_ name: String) -> Color {
-        let palette: [Color] = [.pink, .orange, .yellow, .green, .teal, .blue, .indigo, .purple]
-        return palette[abs(name.unicodeScalars.reduce(0) { $0 &* 31 &+ Int($1.value) }) % palette.count]
     }
 }
 

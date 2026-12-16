@@ -157,6 +157,12 @@ struct IslandStyle {
     /// Level bars, ring tracks and progress backgrounds.
     var track: Color { theme.text.color.opacity(0.22) }
     var accentFill: Color { accent.opacity(0.18) }
+    /// Text on a filled accent: black on light accents (Liquid Glass's white, yellows), white otherwise.
+    var onAccent: Color {
+        guard let c = NSColor(accent).usingColorSpace(.sRGB) else { return .white }
+        let luminance = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
+        return luminance > 0.62 ? .black : .white
+    }
     /// A hairline lift for rows on light themes (none on dark, where the fill separates).
     var rowShadow: Color { isLight ? .black.opacity(0.06) : .clear }
 

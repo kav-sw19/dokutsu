@@ -1,12 +1,15 @@
 import AppKit
 import Combine
+import SwiftUI
 
 /// Now Playing state streamed from libNIMediaBridge running inside /usr/bin/perl.
 final class NowPlaying: ObservableObject {
     @Published private(set) var title = ""
     @Published private(set) var artist = ""
     @Published private(set) var album = ""
-    @Published private(set) var artwork: NSImage?
+    @Published private(set) var artwork: NSImage? { didSet { palette = artwork?.ambientPalette } }
+    /// The artwork's two main colours, for the open island's ambient glow.
+    @Published private(set) var palette: [Color]?
     @Published private(set) var isPlaying = false
     @Published private(set) var duration: Double = 0
     @Published private(set) var appIcon: NSImage?

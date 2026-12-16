@@ -51,8 +51,7 @@ struct TodoTab: View {
                     .onExitCommand { typing = false; model.expanded = false; model.tab = .home }
             }
             .padding(.horizontal, 10).frame(height: IslandMetrics.field)
-            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
-                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+            .glassCard()
 
             if todos.list.items.isEmpty {
                 IslandEmptyState(symbol: "checklist", title: "Nothing on your list.", detail: "Type above and press Return.")

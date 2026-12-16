@@ -6,6 +6,11 @@ import SwiftUI
 
 struct ExpandedView: View {
     @Environment(\.islandStyle) private var style
+    @Environment(\.islandReduceMotion) private var reduce
+    @Namespace private var tabPill
+    @State private var hoveredTab: IslandTab?
+    /// Which way the content slides when the tab changes.
+    @State private var forward = true
     let state: AppState
     let tab: IslandTab
     let notch: CGSize
@@ -37,18 +42,27 @@ struct ExpandedView: View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 ForEach(tabs, id: \.self) { t in
-                    Button { model.tab = t } label: {
-                        Image(systemName: t.symbol).font(.system(size: 12, weight: .medium))
+                    Button {
+                        forward = (tabs.firstIndex(of: t) ?? 0) >= (tabs.firstIndex(of: tab) ?? 0)
+                        withAnimation(reduce ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { model.tab = t }
+                    } label: {
+                        Image(systemName: t.symbol).font(.system(size: 12.5, weight: .medium))
                             .symbolVariant(t == tab ? .fill : .none)
-                            .foregroundStyle(t == tab ? style.accent : style.tertiary)
+                            .foregroundStyle(t == tab ? style.text : hoveredTab == t ? style.secondary : style.tertiary)
                             // Multi-layer symbols (timer, note, checklist) otherwise lose their opacity under
                             // the island's custom clip shape and draw at full strength.
                             .compositingGroup()
-                            .frame(width: IslandMetrics.tabButton.width, height: IslandMetrics.tabButton.height)
-                            .background(Capsule().fill(t == tab ? style.accentFill : .clear))
+                            .frame(width: IslandMetrics.tabButton.width + 2, height: IslandMetrics.tabButton.height)
+                            .background {
+                                // One glass pill that slides to the selected tab.
+                                if t == tab {
+                                    GlassSurface(shape: Capsule(), lit: true).matchedGeometryEffect(id: "pill", in: tabPill)
+                                }
+                            }
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressScaleStyle())
+                    .onHover { hoveredTab = $0 ? t : (hoveredTab == t ? nil : hoveredTab) }
                     .help(t.hint)
                     .accessibilityLabel(t.title)
                 }
@@ -87,7 +101,8 @@ struct ExpandedView: View {
             .padding(.top, floating ? notch.height + ExpandedStyle.gap : 0)
             .animation(.easeOut(duration: 0.15), value: model.levelFeedback == nil)
 
-            Group {
+            ZStack {
+                Group {
                 switch tab {
                 case .home: HomeTab(state: state, showsMusic: showsMusic)
                 case .timer: TimerTab(timer: state.timer, stopwatch: state.stopwatch)
@@ -97,6 +112,12 @@ struct ExpandedView: View {
                 case .todo: TodoTab(todos: state.todos, model: state.model)
                 case .mirror: MirrorTab(mirror: state.mirror)
                 }
+                }
+                .id(tab)
+                // Tabs slide a little in the direction you moved, with a soft blur, instead of cutting.
+                .transition(reduce ? .opacity : .asymmetric(
+                    insertion: .offset(x: forward ? 18 : -18).combined(with: .opacity).combined(with: .modifier(active: BlurFade(radius: 6), identity: BlurFade(radius: 0))),
+                    removal: .offset(x: forward ? -18 : 18).combined(with: .opacity)))
             }
             .padding(.horizontal, sidePadding)
             .padding(.top, IslandMetrics.belowTabs)
@@ -135,8 +156,8 @@ struct HomeTab: View {
             if settings.agentApprovals {
                 ForEach(inbox.approvals) { request in ApprovalCard(request: request, inbox: inbox) }
             }
-            ForEach(settings.homeOrder.filter { settings.isOnHome($0) }) { module in
-                self.module(module)
+            ForEach(Array(settings.homeOrder.filter { settings.isOnHome($0) }.enumerated()), id: \.element) { index, module in
+                self.module(module).modifier(RiseIn(index: index))
             }
             if settings.homeOrder.allSatisfy({ !settings.isOnHome($0) }) && inbox.approvals.isEmpty {
                 IslandEmptyState(symbol: "square.grid.2x2", title: "Home is empty.", actionTitle: "Choose what goes here") {
@@ -201,9 +222,7 @@ struct RowBackground: ViewModifier {
     @Environment(\.islandStyle) private var style
     func body(content: Content) -> some View {
         content.padding(.horizontal, 10).frame(height: IslandMetrics.row)
-            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
-                .fill(style.surface)
-                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+            .glassCard()
     }
 }
 
@@ -229,17 +248,26 @@ struct CapsuleLabel<Content: View>: View {
     var body: some View {
         content.font(IslandType.label).lineLimit(1)
             .foregroundStyle(foreground)
-            .padding(.horizontal, 10).frame(height: IslandMetrics.control)
-            .background(Capsule().fill(background))
+            .padding(.horizontal, 11).frame(height: IslandMetrics.control)
+            .background { capsuleBackground }
             .contentShape(Capsule())
             .onHover { hover = $0 }
+            .animation(Motion.press, value: hover)
+    }
+
+    @ViewBuilder private var capsuleBackground: some View {
+        switch kind {
+        case .neutral: GlassSurface(shape: Capsule(), lit: hover && isEnabled)
+        case .accent where isEnabled: AccentGlow(shape: Capsule()).brightness(hover ? 0.06 : 0)
+        default: Capsule().fill(background)
+        }
     }
 
     private var foreground: Color {
         guard isEnabled else { return style.tertiary }
         switch kind {
         case .neutral: return style.text
-        case .accent: return style.accent
+        case .accent: return style.onAccent
         case .danger: return .red
         case .positive: return .black
         }
@@ -324,9 +352,13 @@ struct IslandEmptyState: View {
         VStack(spacing: 4) {
             Group {
                 if loading { Spinner(color: style.accent).frame(width: 16, height: 16) }
-                else { Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(tint ?? style.tertiary) }
+                else {
+                    Image(systemName: symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(tint ?? style.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(GlassSurface(shape: Circle()))
+                }
             }
-            .frame(height: 22)
+            .frame(height: 32)
             Text(title).font(IslandType.bodyEmphasis).foregroundStyle(tint ?? style.secondary)
             if let detail {
                 Text(detail).font(.system(size: 11)).foregroundStyle(tint ?? style.secondary)
@@ -869,6 +901,7 @@ struct TimerTab: View {
     @ObservedObject var timer: TimerModel
     @ObservedObject var stopwatch: StopwatchModel
     @State private var mode: TimerMode = .timer
+    @Namespace private var segmentPill
     private let presets: [(String, TimeInterval)] = [("1m", 60), ("5m", 300), ("10m", 600), ("25m", 1500), ("45m", 2700)]
 
     /// The ring, and the controls beside it, in every mode.
@@ -878,18 +911,23 @@ struct TimerTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 2) {
+            // A segmented control: a recessed track with one glass pill that slides to the chosen mode.
+            HStack(spacing: 0) {
                 ForEach(TimerMode.allCases, id: \.self) { m in
-                    Button { mode = m } label: {
+                    Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { mode = m } } label: {
                         Text(m.rawValue).font(IslandType.segment)
                             .foregroundStyle(mode == m ? style.text : style.tertiary)
-                            .padding(.horizontal, 10).frame(height: IslandMetrics.segment)
-                            .background(Capsule().fill(mode == m ? style.fill : .clear))
+                            .padding(.horizontal, 12).frame(height: IslandMetrics.segment)
+                            .background {
+                                if mode == m { GlassSurface(shape: Capsule(), lit: true).matchedGeometryEffect(id: "seg", in: segmentPill) }
+                            }
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
+            .padding(2)
+            .background(Capsule().fill(style.text.opacity(style.isLight ? 0.06 : 0.05)))
             Group {
                 switch mode {
                 case .timer: timerView
@@ -915,7 +953,7 @@ struct TimerTab: View {
                 HStack(spacing: 6) {
                     ForEach(presets, id: \.0) { preset in
                         Button { timer.start(preset.1) } label: { Text(preset.0).fontWeight(.semibold).frame(minWidth: 22) }
-                            .buttonStyle(CapsuleButtonStyle(kind: .accent))
+                            .buttonStyle(CapsuleButtonStyle())
                     }
                 }
                 // Nothing to pause or cancel until a timer runs.
@@ -1047,8 +1085,7 @@ struct ShelfTab: View {
                     .padding(4)
                 }
                 .frame(height: Self.trayHeight)
-                .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
-                    .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+                .glassCard()
                 .clipShape(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
                     .strokeBorder(model.dropTargeted ? style.accent : Color.clear, lineWidth: 1.5))
@@ -1154,8 +1191,7 @@ struct NotesTab: View {
                     .onExitCommand { focused = false; model.expanded = false; model.tab = .home }
             }
             .padding(.horizontal, 6).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
-                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+            .glassCard()
             .frame(height: Self.editorHeight)
             HStack(spacing: 2) {
                 if !notes.text.isEmpty {
@@ -1345,10 +1381,13 @@ struct ProgressRing: View {
     var body: some View {
         // Inset so the stroke stays inside the frame.
         ZStack {
-            Circle().inset(by: lineWidth / 2).stroke(color.opacity(0.3), lineWidth: lineWidth)
+            Circle().inset(by: lineWidth / 2).stroke(color.opacity(0.18), lineWidth: lineWidth)
             Circle().inset(by: lineWidth / 2).trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(AngularGradient(colors: [color.blended(.white, 0.25), color, color.blended(.white, 0.25)], center: .center),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                // A soft glow on thick rings (the Timer tab), not on the small ones in rows.
+                .shadow(color: color.opacity(lineWidth >= 4 ? 0.55 : 0), radius: 6)
                 .animation(.linear(duration: tick), value: progress)
         }
     }
@@ -1458,7 +1497,7 @@ struct MusicPlayer: View {
     private var artwork: some View {
         if nowPlaying.artwork == nil, let icon = nowPlaying.appIcon {
             ZStack {
-                RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                GlassSurface(shape: RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
                 Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit).frame(width: 44, height: 44)
             }
         } else {
@@ -1493,7 +1532,10 @@ struct MusicPlayer: View {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(style.track)
-                        Capsule().fill(style.accent).frame(width: g.size.width * min(elapsed / duration, 1))
+                        // A lit gradient with a soft glow, like the timer ring.
+                        Capsule().fill(LinearGradient(colors: [style.accent.blended(.white, 0.2), style.accent], startPoint: .leading, endPoint: .trailing))
+                            .frame(width: g.size.width * min(elapsed / duration, 1))
+                            .shadow(color: style.accent.opacity(style.isLight ? 0.25 : 0.5), radius: 5)
                     }
                     .frame(height: scrubHover || scrub != nil ? 6 : 4)
                     .frame(maxHeight: .infinity)
@@ -1527,9 +1569,19 @@ struct MusicPlayer: View {
                 button("gobackward.10", size: 14, help: "Back 10 seconds") { nowPlaying.skip(by: -10) }
                     .disabled(nowPlaying.duration <= 0)
                 button("backward.fill", size: 15, help: "Previous") { nowPlaying.send(.previous) }
-                button(nowPlaying.isPlaying ? "pause.fill" : "play.fill", size: 20, help: nowPlaying.isPlaying ? "Pause" : "Play") {
-                    nowPlaying.send(.togglePlayPause)
+                // The focal point: a solid disc with the glyph cut in, like a physical play button.
+                Button { nowPlaying.send(.togglePlayPause) } label: {
+                    Image(systemName: nowPlaying.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(style.isLight ? Color.white : Color.black)
+                        .offset(x: nowPlaying.isPlaying ? 0 : 1)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(style.text).shadow(color: style.text.opacity(style.isLight ? 0.2 : 0.35), radius: 8))
+                        .contentShape(Circle())
+                        .contentTransition(.symbolEffect(.replace))
                 }
+                .buttonStyle(PressScaleStyle())
+                .frame(height: 26)
+                .help(nowPlaying.isPlaying ? "Pause" : "Play")
                 button("forward.fill", size: 15, help: "Next") { nowPlaying.send(.next) }
                 button("goforward.10", size: 14, help: "Forward 10 seconds") { nowPlaying.skip(by: 10) }
                     .disabled(nowPlaying.duration <= 0)
@@ -1615,17 +1667,24 @@ struct ClockPanel: View {
     @ObservedObject private var settings = Settings.shared
     @Environment(\.islandStyle) private var style
     var focus: FocusState?
-    /// The 34 pt clock's line; the island is sized from it.
-    static let height: CGFloat = 40
+    /// The hero clock's line; the island is sized from it.
+    static let height: CGFloat = 54
     var body: some View {
         TimelineView(.periodic(from: .now, by: settings.clockSeconds ? 1 : 60)) { ctx in
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 14) {
                 Text(ctx.date, format: settings.clockSeconds ? .dateTime.hour().minute().second() : .dateTime.hour().minute())
-                    .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
-                    .tracking(-0.8)
-                    .foregroundStyle(style.text)
-                Text(ctx.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(style.secondary)
+                    .font(.system(size: 46, weight: .semibold, design: .rounded).monospacedDigit())
+                    .tracking(-1.4)
+                    // Lit from above: full strength at the top, softening towards the baseline.
+                    .foregroundStyle(LinearGradient(colors: [style.text, style.text.opacity(style.isLight ? 0.82 : 0.72)],
+                                                    startPoint: .top, endPoint: .bottom))
+                    .shadow(color: style.isLight ? .clear : style.accent.opacity(0.25), radius: 14)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ctx.date, format: .dateTime.weekday(.wide)).textCase(.uppercase)
+                        .font(.system(size: 10, weight: .semibold)).tracking(1.1).foregroundStyle(style.accent)
+                    Text(ctx.date, format: .dateTime.day().month(.wide))
+                        .font(.system(size: 14, weight: .medium)).foregroundStyle(style.secondary)
+                }
                 Spacer()
                 if let focus, focus.active {
                     Label(focus.name, systemImage: focus.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(.purple)

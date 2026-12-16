@@ -94,7 +94,7 @@ struct MirrorTab: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+            GlassSurface(shape: RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
             switch mirror.status {
             case .running, .starting:
                 CameraPreview(session: mirror.session)

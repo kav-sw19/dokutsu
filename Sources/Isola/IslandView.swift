@@ -432,6 +432,13 @@ struct IslandView: View {
             // Its own fade, so the theme eases in even when the size snaps (reduced motion).
             themeBackground.animation(Motion.fade) { $0.opacity(themed ? 1 : 0) }
                 .mask(CardShape(notch: notch, split: floating ? 1 : 0))
+            // The open island's depth: ambient glow (album colours while music plays), sheen and grain.
+            if expanded {
+                PremiumBackdrop(palette: showsMusic ? nowPlaying.palette : nil)
+                    .environment(\.islandStyle, settings.style)
+                    .mask(CardShape(notch: notch, split: floating ? 1 : 0))
+                    .transition(.opacity.animation(Motion.fade))
+            }
             content(mode, size: size)
                 .frame(width: size.width, height: size.height, alignment: .top)
                 .id(mode.key)

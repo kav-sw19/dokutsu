@@ -1,5 +1,9 @@
 #!/bin/bash
-# Native development build, or an ad-hoc signed universal build for distribution.
+# Native development build, or a universal build for distribution.
+# Both sign with "Isola Local Signing" when it's in the keychain (scripts/make-signing-cert.sh), else ad hoc.
+# Releases must use the certificate: macOS remembers permissions (Accessibility, Calendar…) by signing
+# identity, and an ad-hoc build is a different app to macOS every time, so every update would lose them.
+# ISOLA_REQUIRE_CERT=1 (set by scripts/release.sh) refuses to build ad hoc.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,6 +20,9 @@ case "${1:-}" in
     --universal)
         APP=build/universal/Isola.app
         IDENTITY=-
+        if security find-certificate -c "Isola Local Signing" >/dev/null 2>&1; then
+            IDENTITY="Isola Local Signing"
+        fi
         BIN=build/universal/bin
         mkdir -p "$BIN"
         for arch in arm64 x86_64; do
@@ -35,6 +42,12 @@ case "${1:-}" in
         ;;
     *) echo "Usage: $0 [--universal]" >&2; exit 2 ;;
 esac
+
+if [ "$IDENTITY" = - ] && [ "${ISOLA_REQUIRE_CERT:-0}" = 1 ]; then
+    echo "Refusing to build a release ad hoc: 'Isola Local Signing' isn't in the keychain." >&2
+    echo "Restore it from your backup (see docs/Development.md) rather than making a new one." >&2
+    exit 1
+fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/"{MacOS,Frameworks,Resources}

@@ -25,11 +25,13 @@ enum Activity: Equatable {
     case color(String)
     case screenshot(ScreenshotInfo)
     case drive(DriveInfo)
+    /// A new version was found in the background; clicking it opens the update window.
+    case updateReady(String)
 
     /// Pop-ups you can drag from or click on; hovering them shouldn't open the island.
     var holdsHover: Bool {
         switch self {
-        case .screenshot, .drive: true
+        case .screenshot, .drive, .updateReady: true
         default: false
         }
     }
@@ -58,6 +60,7 @@ enum Activity: Equatable {
         case .color(let hex): hex
         case .screenshot(let shot): shot.url.path
         case .drive(let drive): drive.url.path
+        case .updateReady(let version): version
         }
     }
 
@@ -79,6 +82,7 @@ enum Activity: Equatable {
         case .screenshot: 13
         case .drive: 14
         case .keyboardLight: 15
+        case .updateReady: 16
         }
     }
 }

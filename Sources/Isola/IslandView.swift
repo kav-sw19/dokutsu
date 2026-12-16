@@ -367,6 +367,7 @@ struct IslandView: View {
             case .color(let hex): fit(left: Wing.lead + text(hex, 12, .medium, mono: true), right: text("Copied", 12, .medium), min: 100)
             case .screenshot: 150
             case .drive(let drive): fit(left: Wing.lead + text(drive.name, 12, .medium), right: 76, min: 110)
+            case .updateReady(let version): fit(left: Wing.lead + text("Isola \(version) is ready", 12, .medium), right: 76, min: 120)
             case .capsLock: 80
             default: 84
             }
@@ -575,6 +576,8 @@ struct IslandView: View {
             } else {
                 NSWorkspace.shared.activateFileViewerSelecting([shot.url])
             }
+        case .hud(.updateReady):
+            Updater.shared.showUpdate()
         case .expanded:
             break
         default:
@@ -905,6 +908,14 @@ struct IslandView: View {
                 }
             } right: {
                 EjectButton { state.drives.eject(drive) }
+            }
+        case .updateReady(let version):
+            wings(size) {
+                lead("Isola \(version) is ready") { symbol("arrow.down.circle.fill", style.accent) }
+            } right: {
+                Button { Updater.shared.showUpdate() } label: { Text("Update") }
+                    .buttonStyle(CapsuleButtonStyle(kind: .accent))
+                    .help("See what's new and install it")
             }
         case .timerDone:
             wings(size) {

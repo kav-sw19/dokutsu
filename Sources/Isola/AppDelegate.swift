@@ -36,8 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.model.show(.notify(NotifyInfo(title: "Couldn't switch", subtitle: message, symbol: "terminal.fill", color: "orange")), duration: 4)
         }
         Updater.shared.onUpdateFound = { [weak self] version in
-            self?.model.show(.notify(NotifyInfo(title: "Isola \(version) is ready", subtitle: "Update",
-                                                symbol: "arrow.down.circle.fill", color: "blue")), duration: 6)
+            // Long enough to notice and click; hovering over it holds it there.
+            self?.model.show(.updateReady(version), duration: 12)
         }
         HotKey.shared.onPress = { [weak self] in self?.island?.toggleFromKeyboard() }
         island = IslandPanelController(state: state)
@@ -286,6 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let nav = SettingsNavigation.shared
             if let first = SettingsIndex.search(nav.query).first { nav.open(first) }
         case "media-sample": state.nowPlaying.injectSample()
+        case let c where c.hasPrefix("update-ready:"): model.show(.updateReady(String(c.dropFirst(13))), duration: 8)
         case "downloads-tuck":
             let d = UserDefaults.standard
             withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { d.set(!d.bool(forKey: "recentDownloadsTucked"), forKey: "recentDownloadsTucked") }

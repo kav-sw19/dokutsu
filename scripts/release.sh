@@ -19,7 +19,7 @@ PLIST=Resources/Info.plist
 BUILD=$(( $(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$PLIST") + 1 ))
 /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString $VERSION" -c "Set CFBundleVersion $BUILD" "$PLIST"
 
-./scripts/package.sh
+ISOLA_REQUIRE_CERT=1 ./scripts/package.sh
 DMG=build/Isola.dmg
 # Sparkle installs from the disk image. BRIDGE=1 (0.3.3 only) instead ships a zip whose app folder keeps the
 # old name, which is how installs from before the rename (named NotchIsland) find the update.

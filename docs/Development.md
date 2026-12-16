@@ -24,6 +24,12 @@ Run the bundle, not just the executable: Now Playing needs its packaged bridge. 
 
 For a pull request, keep changes focused. Include a regression test for logic changes. For UI work, check light and dark themes, narrow layouts, long text and Reduced motion. Include screenshots with **sample data**, not your real clipboard, calendar or command history.
 
+## Release signing
+
+Releases are code-signed with the **Isola Local Signing** certificate, never ad hoc. macOS remembers each app's permissions (Accessibility, Calendar, Bluetooth, Camera, Automation) by its signing identity. An ad-hoc build is a different app to macOS every time, so every update would make people grant everything again. `scripts/release.sh` refuses to build without the certificate.
+
+The certificate and the Sparkle update key live only in the maintainer's keychain, with an encrypted backup (`Isola signing keys backup.dmg`). Restore from that backup rather than making a new certificate: a new one makes every installed copy lose its permissions once, and a new Sparkle key means installed copies reject updates. The README inside the backup has the restore commands.
+
 ## Packaging
 
 ```bash

@@ -116,7 +116,7 @@ struct TodoItemRow: View {
             TodoTick(done: item.done) { todos.toggle(item) }
             Text(item.title).font(IslandType.bodyEmphasis).lineLimit(1)
                 .strikethrough(item.done, color: style.tertiary)
-                .foregroundStyle(item.done ? style.tertiary : style.text)
+                .foregroundStyle(item.done ? style.secondary : style.text)
             Spacer(minLength: 4)
             RowIconButton(symbol: "xmark", help: "Delete") { todos.remove(item) }
                 .padding(.trailing, -6)

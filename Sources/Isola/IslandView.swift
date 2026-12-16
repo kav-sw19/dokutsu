@@ -518,12 +518,16 @@ struct IslandView: View {
     private var themeBackground: some View {
         let theme = settings.theme
         if theme.scene != nil {
-            SceneBackground(theme: theme)
+            SceneBackground(theme: theme, fullWidthText: !model.expanded || model.tab != .home)
         } else if theme.glass && reduceTransparency {
             Color(white: 0.11)
         } else if theme.glass {
-            // Real Liquid Glass tints itself; the theme colour on top would turn it back into a grey slab.
-            ZStack { GlassBackground(); if !hasLiquidGlass { theme.background.color } }
+            // Keep text legible even with a white window directly behind the material.
+            ZStack {
+                GlassBackground()
+                if !hasLiquidGlass { theme.background.color }
+                Color.black.opacity(0.60)
+            }
         } else {
             theme.background.color
         }
@@ -532,7 +536,7 @@ struct IslandView: View {
     /// Pomodoro breaks show in green; focus and plain timers in the accent.
     private var timerTint: Color {
         if let phase = timer.pomodoro?.phase, phase != .focus { return .green }
-        return settings.style.accent
+        return style.accentText
     }
 
     /// The content crossfade between states: the old fades out quickly while the new fades in, with a few
@@ -702,7 +706,7 @@ struct IslandView: View {
                         let untilNext = next < lyrics.lines.count ? lyrics.lines[next].time - elapsed : nil
                         // Lines that don't fit scroll sideways once, finishing before the next line, instead of being cut off.
                         MarqueeText(text: index.map { lyrics.lines[$0].text }.flatMap { $0.isEmpty ? nil : $0 } ?? "♪",
-                                    font: .system(size: 11.5, weight: .semibold), color: style.accent, within: untilNext)
+                                    font: .system(size: 11.5, weight: .semibold), color: style.accentText, within: untilNext)
                             .frame(height: 16)
                             .id(index ?? -1).transition(.opacity).animation(Motion.curve(0.25), value: index)
                     }
@@ -722,7 +726,7 @@ struct IslandView: View {
             } right: {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     Text(Format.clock(timer.remaining(at: ctx.date)))
-                        .font(Wing.clock).foregroundStyle(timer.isRunning ? timerTint : timerTint.opacity(0.5))
+                        .font(Wing.clock).foregroundStyle(timer.isRunning ? timerTint : style.secondary)
                 }
             }
         case .stopwatch:
@@ -730,7 +734,7 @@ struct IslandView: View {
                 symbol("stopwatch", style.accent)
             } right: {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    Text(Format.clock(stopwatch.elapsed(at: ctx.date))).font(Wing.clock).foregroundStyle(style.accent)
+                    Text(Format.clock(stopwatch.elapsed(at: ctx.date))).font(Wing.clock).foregroundStyle(style.accentText)
                 }
             }
         case .approval(let request, let count):

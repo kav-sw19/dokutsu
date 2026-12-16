@@ -22,6 +22,19 @@ struct RGBA: Codable, Hashable {
 
     var color: Color { Color(.sRGB, red: r, green: g, blue: b, opacity: a) }
     var isLight: Bool { (0.299 * r + 0.587 * g + 0.114 * b) > 0.6 }
+
+    /// Relative luminance in linear sRGB.
+    var luminance: Double {
+        func linear(_ c: Double) -> Double {
+            c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    func contrast(with other: RGBA) -> Double {
+        let l = luminance, r = other.luminance
+        return (max(l, r) + 0.05) / (min(l, r) + 0.05)
+    }
 }
 
 /// What the expanded island looks like. Rows and chips are tints of `text`, so any palette stays coherent.
@@ -180,30 +193,34 @@ struct IslandStyle {
     var accent: Color
     var fontDesign: Font.Design
 
-    var isLight: Bool { !theme.text.isLight }
-    private var isGlass: Bool { theme.glass }
-    /// A picture theme: surfaces darken the picture behind them instead of lightening it.
     var hasScene: Bool { theme.scene != nil }
+    var variableBackdrop: Bool { hasScene || theme.glass }
+    var isLight: Bool { !variableBackdrop && !theme.text.isLight }
 
-    var text: Color { theme.text.color }
-    /// Secondary information. Light themes need more opacity for the same contrast (≈ 6:1 on Paper).
-    var secondary: Color { theme.text.color.opacity(isLight ? 0.70 : isGlass ? 0.72 : 0.60) }
-    /// Glyphs, placeholders and disabled things only, never information on its own.
-    var tertiary: Color { theme.text.color.opacity(isLight ? 0.50 : isGlass ? 0.52 : 0.40) }
+    // Pictures and glass have a dark scrim. Never assume the accent contrasts with the artwork.
+    var text: Color { variableBackdrop ? .white : theme.text.color }
+    var secondary: Color { text.opacity(variableBackdrop ? 0.90 : 0.76) }
+    /// Glyphs and disabled controls only, never information on its own.
+    var tertiary: Color { text.opacity(variableBackdrop ? 0.74 : 0.52) }
+
+    /// Keep the original accent on controls, but reserve extra contrast for small type over the
+    /// ambient glow. This also covers dark custom accents on the black, collapsed notch.
+    var accentText: Color {
+        guard !variableBackdrop, RGBA(accent).contrast(with: theme.background) >= 7 else { return text }
+        return accent
+    }
     /// Row, field and tray fill. On light themes rows are white and lifted by `rowShadow` instead of tinted.
-    var surface: Color { isLight ? .white : theme.text.color.opacity(isGlass ? 0.10 : 0.07) }
-    var surfaceHover: Color { theme.text.color.opacity(isLight ? 0.06 : 0.12) }
+    var surface: Color { isLight ? .white : variableBackdrop ? .black.opacity(0.45) : text.opacity(0.07) }
+    var surfaceHover: Color { text.opacity(isLight ? 0.06 : 0.12) }
     /// Control fill at rest and on hover (chips, capsule buttons, segments).
-    var fill: Color { theme.text.color.opacity(isLight ? 0.07 : 0.10) }
-    var fillHover: Color { theme.text.color.opacity(isLight ? 0.11 : 0.16) }
+    var fill: Color { text.opacity(isLight ? 0.07 : 0.10) }
+    var fillHover: Color { text.opacity(isLight ? 0.11 : 0.16) }
     /// Level bars, ring tracks and progress backgrounds.
-    var track: Color { theme.text.color.opacity(0.22) }
+    var track: Color { text.opacity(0.22) }
     var accentFill: Color { accent.opacity(0.18) }
     /// Text on a filled accent: black on light accents (Liquid Glass's white, yellows), white otherwise.
     var onAccent: Color {
-        guard let c = NSColor(accent).usingColorSpace(.sRGB) else { return .white }
-        let luminance = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
-        return luminance > 0.62 ? .black : .white
+        RGBA(accent).contrast(with: RGBA(r: 0, g: 0, b: 0)) >= 4.5 ? .black : .white
     }
     /// A hairline lift for rows on light themes (none on dark, where the fill separates).
     var rowShadow: Color { isLight ? .black.opacity(0.06) : .clear }

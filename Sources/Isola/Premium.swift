@@ -15,7 +15,7 @@ struct AmbientBackground: View {
 
     var body: some View {
         let colours = palette ?? [style.accent, style.accent.blended(.purple, 0.45)]
-        let strength = style.isLight ? 0.16 : 0.30
+        let strength = style.isLight ? 0.12 : 0.18
         TimelineView(.animation(minimumInterval: 1 / 15, paused: reduce)) { ctx in
             let t = reduce ? 0 : ctx.date.timeIntervalSinceReferenceDate
             GeometryReader { g in
@@ -78,9 +78,11 @@ struct PremiumBackdrop: View {
     var body: some View {
         ZStack {
             // A picture already brings its own colour; the glow is for plain themes.
-            if !style.hasScene { AmbientBackground(palette: palette) }
-            TopSheen()
-            Grain()
+            if !style.variableBackdrop {
+                AmbientBackground(palette: palette)
+                TopSheen()
+                Grain()
+            }
         }
     }
 }
@@ -89,6 +91,9 @@ struct PremiumBackdrop: View {
 /// on the left and along the top so the clock, text and tabs stay readable.
 struct SceneBackground: View {
     let theme: Theme
+    /// Short labels on the left leave the subject bright. Long lines and closed wings need both sides shaded.
+    var fullWidthText = true
+
     var body: some View {
         ZStack {
             theme.background.color
@@ -99,9 +104,11 @@ struct SceneBackground: View {
                         .clipped()
                 }
             }
-            LinearGradient(stops: [.init(color: .black.opacity(0.62), location: 0), .init(color: .black.opacity(0.35), location: 0.38),
-                                   .init(color: .black.opacity(0.05), location: 0.72), .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
+            LinearGradient(stops: [
+                .init(color: .black.opacity(0.70), location: 0),
+                .init(color: .black.opacity(0.60), location: 0.48),
+                .init(color: .black.opacity(fullWidthText ? 0.60 : 0.22), location: 0.74),
+            ], startPoint: .leading, endPoint: .trailing)
             LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.28))
         }
     }
@@ -127,7 +134,7 @@ struct GlassSurface<S: InsettableShape>: View {
     private var fill: Color {
         if style.isLight { return lit ? Color.white : Color.white.opacity(0.88) }
         // Over a picture, darken what's behind so white text stays readable on bright skies and water.
-        if style.hasScene { return Color.black.opacity(lit ? 0.42 : 0.32) }
+        if style.variableBackdrop { return Color.black.opacity(lit ? 0.60 : 0.52) }
         return style.text.opacity(lit ? 0.12 : 0.065)
     }
     private var edgeTop: Color { style.isLight ? .black.opacity(0.06) : .white.opacity(lit ? 0.22 : 0.14) }

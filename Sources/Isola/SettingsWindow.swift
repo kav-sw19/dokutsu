@@ -693,13 +693,16 @@ struct ThemeCard: View {
                                 .frame(width: g.size.width, height: g.size.height, alignment: .trailing).clipped()
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                        LinearGradient(colors: [.black.opacity(0.68), .black.opacity(0.62), .clear],
+                                       startPoint: .leading, endPoint: .trailing)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     HStack(spacing: 6) {
-                        Text("Aa").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.text.color)
+                        Text("Aa").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.scene != nil || theme.glass ? .white : theme.text.color)
                         Circle().fill(theme.accent.color).frame(width: 12, height: 12)
                     }
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, alignment: theme.scene == nil ? .center : .leading)
                 }
                 .frame(height: 58)
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -754,7 +757,7 @@ struct ThemePreview: View {
                         ProgressRing(progress: 0.35, color: style.accent, lineWidth: 2).frame(width: 13, height: 13)
                         Text("Timer").font(.system(size: 12, weight: .medium)).foregroundStyle(style.text)
                         Spacer()
-                        Text("16:12").font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(style.accent)
+                        Text("16:12").font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(style.accentText)
                     }
                     .padding(.horizontal, 10).frame(height: 28)
                     .background(RoundedRectangle(cornerRadius: 9).fill(style.surface))
@@ -772,7 +775,8 @@ struct ThemePreview: View {
                         .foregroundStyle(settings.collapsedLook == .theme ? style.text : .white)
                 }
                 Spacer()
-                Text("0:42").font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(style.accent)
+                Text("0:42").font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(settings.collapsedLook == .theme ? style.accentText : .white)
             }
             .padding(.horizontal, 12).frame(width: 300, height: 28)
             .background(settings.collapsedLook == .theme ? AnyView(previewPillTheme) : AnyView(Color.black))

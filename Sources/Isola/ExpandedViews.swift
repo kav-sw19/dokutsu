@@ -334,7 +334,7 @@ private struct TextActionLabel: View {
 
     var body: some View {
         configuration.label.font(IslandType.label).lineLimit(1)
-            .foregroundStyle(isEnabled ? style.accent : style.tertiary)
+            .foregroundStyle(isEnabled ? style.accentText : style.tertiary)
             .padding(.horizontal, 8).frame(height: IslandMetrics.footer)
             .background(Capsule().fill(hover && isEnabled ? style.surfaceHover : .clear))
             .contentShape(Capsule())
@@ -536,7 +536,10 @@ struct QuickActionsRow: View {
                 }
             } label: {
                 // The speaker and a short name for where sound is going ("Speakers", "AirPods", "Display").
-                CapsuleLabel { Label(QuickActionsRow.friendlyOutputName(outputName), systemImage: "speaker.wave.2.fill") }
+                CapsuleLabel {
+                    Label(QuickActionsRow.friendlyOutputName(outputName), systemImage: "speaker.wave.2.fill")
+                        .symbolRenderingMode(.monochrome).compositingGroup()
+                }
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
             .help("Sound output: \(outputName)")
@@ -911,7 +914,7 @@ struct TaskRow: View {
             }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(Format.clock(ctx.date.timeIntervalSince(task.started))).font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .foregroundStyle(style.accent)
+                    .foregroundStyle(style.accentText)
             }
         }
         .modifier(RowBackground())
@@ -931,7 +934,7 @@ struct TimerRow: View {
                 ProgressRing(progress: timer.progress(at: ctx.date), color: style.accent, lineWidth: 2).frame(width: 13, height: 13)
                 Text("Timer").font(IslandType.bodyEmphasis).foregroundStyle(style.text)
                 Spacer()
-                Text(Format.clock(timer.remaining(at: ctx.date))).font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(style.accent)
+                Text(Format.clock(timer.remaining(at: ctx.date))).font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(style.accentText)
                 RowIconButton(symbol: timer.isRunning ? "pause.fill" : "play.fill", help: timer.isRunning ? "Pause" : "Resume", tint: style.text) {
                     timer.isRunning ? timer.pause() : timer.resume()
                 }
@@ -986,7 +989,7 @@ struct TimerTab: View {
                 ForEach(TimerMode.allCases, id: \.self) { m in
                     Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { mode = m } } label: {
                         Text(m.rawValue).font(IslandType.segment)
-                            .foregroundStyle(mode == m ? style.text : style.tertiary)
+                            .foregroundStyle(mode == m ? style.text : style.secondary)
                             .padding(.horizontal, 12).frame(height: IslandMetrics.segment)
                             .background {
                                 if mode == m { GlassSurface(shape: Capsule(), lit: true).matchedGeometryEffect(id: "seg", in: segmentPill) }
@@ -1085,7 +1088,7 @@ struct TimerTab: View {
                 Text(Self.precise(stopwatch.elapsed(at: ctx.date)))
                     .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
                     .tracking(-0.6)
-                    .foregroundStyle(stopwatch.isActive ? style.text : style.tertiary)
+                    .foregroundStyle(stopwatch.isActive ? style.text : style.secondary)
             }
             .frame(minWidth: 150, alignment: .leading)
             HStack(spacing: 6) {
@@ -1113,7 +1116,7 @@ struct TimerTab: View {
                 ProgressRing(progress: progress ?? timer.progress(at: ctx.date), color: color ?? style.text, lineWidth: 5)
                 Text(label ?? Format.clock(timer.remaining(at: ctx.date)))
                     .font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(label == nil ? style.text : style.tertiary)
+                    .foregroundStyle(label == nil ? style.text : style.secondary)
             }
         }
         .frame(width: 66, height: 66)
@@ -1143,7 +1146,7 @@ struct ShelfTab: View {
                 .foregroundStyle(model.dropTargeted ? style.accent : style.tertiary)
                 .overlay {
                     IslandEmptyState(symbol: "tray.and.arrow.down", title: "Drop files on the notch to keep them here.",
-                                     detail: "Drag them out when you need them.", tint: model.dropTargeted ? style.accent : nil)
+                                     detail: "Drag them out when you need them.", tint: model.dropTargeted ? style.accentText : nil)
                 }
                 .frame(height: Self.trayHeight)
         } else {
@@ -1249,7 +1252,7 @@ struct NotesTab: View {
                     // Same font and origin as the editor's first line (its text view pads lines by 5 pt),
                     // so the placeholder sits exactly where typing starts.
                     Text("Jot something down. It stays here until you clear it.")
-                        .font(.system(size: 13)).foregroundStyle(style.tertiary)
+                        .font(.system(size: 13)).foregroundStyle(style.secondary)
                         .padding(.leading, 5)
                         .allowsHitTesting(false)
                 }
@@ -1534,6 +1537,35 @@ struct WaveformBars: View {
     }
 }
 
+/// Keep the shading local to the words. Short lines leave the scene visible, while wrapped
+/// lyrics carry their contrast all the way across the picture without changing the layout.
+private struct PlayerTextShade: ViewModifier {
+    @Environment(\.islandStyle) private var style
+
+    func body(content: Content) -> some View {
+        content.background {
+            if style.hasScene {
+                // Keep the fades outside the text bounds, however wide the artist or lyric.
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 18)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 18)
+                }
+                .mask {
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+                    }
+                }
+                .padding(.horizontal, -24).padding(.vertical, -18)
+                .opacity(0.56)
+                .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
 struct MusicPlayer: View {
     @Environment(\.islandStyle) private var style
     @ObservedObject var nowPlaying: NowPlaying
@@ -1552,9 +1584,12 @@ struct MusicPlayer: View {
                 .frame(width: 78, height: 78)
                 .onTapGesture { nowPlaying.openPlayerApp() }
             VStack(alignment: .leading, spacing: 3) {
-                Text(nowPlaying.title).font(IslandType.title).foregroundStyle(style.text).lineLimit(1)
-                Text(nowPlaying.artist).font(IslandType.body).foregroundStyle(style.secondary).lineLimit(1)
-                if showLyrics && !lyrics.lines.isEmpty { lyricLine.padding(.top, 3) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(nowPlaying.title).font(IslandType.title).foregroundStyle(style.text).lineLimit(1)
+                    Text(nowPlaying.artist).font(IslandType.body).foregroundStyle(style.secondary).lineLimit(1)
+                    if showLyrics && !lyrics.lines.isEmpty { lyricLine.padding(.top, 3) }
+                }
+                .modifier(PlayerTextShade())
                 progress.padding(.top, 6)
                 controls.padding(.top, 2)
             }
@@ -1583,7 +1618,7 @@ struct MusicPlayer: View {
             // Up to two lines, shrinking a little before it would truncate; the space is always two lines
             // tall so the island doesn't jump as short and long lines alternate.
             Text(text.isEmpty ? "♪" : text)
-                .font(.system(size: 12, weight: .semibold)).foregroundStyle(style.accent)
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(style.accentText)
                 .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .id(index ?? -1)
@@ -1619,9 +1654,10 @@ struct MusicPlayer: View {
                 .padding(.vertical, -5)
                 .animation(Motion.press, value: scrubHover)
                 HStack {
-                    Text(Format.clock(elapsed))
+                    Text(Format.clock(elapsed)).modifier(PlayerTextShade())
                     Spacer()
                     Text(nowPlaying.duration > 0 ? "-" + Format.clock(nowPlaying.duration - elapsed) : "")
+                        .modifier(PlayerTextShade())
                 }
                 .font(IslandType.caption)
                 .foregroundStyle(style.secondary)
@@ -1670,7 +1706,10 @@ struct MusicPlayer: View {
     private func button(_ symbol: String, size: CGFloat, on: Bool? = nil, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: size))
+                .symbolRenderingMode(.monochrome)
                 .foregroundStyle(on == nil ? style.text : on == true ? style.accent : style.secondary)
+                .compositingGroup()
+                .shadow(color: style.hasScene ? .black : .clear, radius: 2, y: 1)
                 .background(Capsule().fill(on == true ? style.accentFill : .clear).frame(width: 26, height: 22))
                 .frame(width: 30, height: 26)
                 .contentShape(Rectangle())
@@ -1751,7 +1790,7 @@ struct ClockPanel: View {
                     .shadow(color: style.isLight ? .clear : style.accent.opacity(0.25), radius: 14)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ctx.date, format: .dateTime.weekday(.wide)).textCase(.uppercase)
-                        .font(.system(size: 10, weight: .semibold)).tracking(1.1).foregroundStyle(style.accent)
+                        .font(.system(size: 10, weight: .semibold)).tracking(1.1).foregroundStyle(style.accentText)
                     Text(ctx.date, format: .dateTime.day().month(.wide))
                         .font(.system(size: 14, weight: .medium)).foregroundStyle(style.secondary)
                 }

@@ -20,6 +20,28 @@ public struct ChargerMessage: Equatable {
     public var title: String
     public var symbol: String
     public var tone: Tone
+
+    /// The title split for the island's two wings.
+    public var parts: PopupTitle { PopupTitle(title) }
+}
+
+/// A pop-up title split at its first " · " so each half sits in one wing of the island:
+/// "Charging · 79%" becomes "Charging" and "79%". The trailing part starts with a capital ("unplug" → "Unplug").
+public struct PopupTitle: Equatable {
+    public static let separator = " · "
+
+    public var lead: String
+    public var trail: String?
+
+    public init(_ title: String) {
+        guard let range = title.range(of: Self.separator) else { lead = title; trail = nil; return }
+        lead = String(title[..<range.lowerBound])
+        let rest = title[range.upperBound...]
+        trail = rest.isEmpty ? nil : rest.prefix(1).uppercased() + rest.dropFirst()
+    }
+
+    /// The trailing part is a number (a percentage), shown as a value rather than a state word.
+    public var trailIsValue: Bool { trail?.first?.isNumber == true }
 }
 
 public enum ChargerRules {

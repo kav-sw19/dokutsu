@@ -20,6 +20,9 @@ public struct NetChange: Equatable {
     public var title: String
     public var symbol: String
     public var tone: Tone
+
+    /// The title split for the island's two wings.
+    public var parts: PopupTitle { PopupTitle(title) }
 }
 
 public enum NetRules {

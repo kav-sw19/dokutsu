@@ -14,7 +14,7 @@ enum HomeModule: String, CaseIterable, Identifiable {
         case .tasks: "Running tasks"
         case .timer: "Timer"
         case .quickActions: "Quick actions"
-        case .drives: "External drives"
+        case .drives: "USB drives"
         case .batteries: "Device batteries"
         case .downloads: "Recent downloads"
         case .agenda: "Today's agenda"
@@ -29,11 +29,11 @@ enum HomeModule: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .media: "The player while something plays, otherwise the time and date."
-        case .upNext: "Your next calendar event, with Join for video calls."
+        case .upNext: "Your next calendar event, with Join. Off also hides the countdown on the closed island."
         case .tasks: "Builds and scripts started with notchctl, and Claude Code at work."
         case .timer: "The running timer or Pomodoro, with pause."
-        case .quickActions: "Keep Awake, mic mute, colour picker, sound output. Pick which below."
-        case .drives: "USB drives and SD cards, with Eject."
+        case .quickActions: "Keep Awake, mic mute, colour picker and sound output. Choose them in Options."
+        case .drives: "USB drives and SD cards, with Eject. Also pops up when you plug one in."
         case .batteries: "Magic Keyboard, Mouse, Trackpad and Bluetooth headphones."
         case .downloads: "Your last three downloads, ready to drag."
         case .agenda: "The rest of today's events at a glance."
@@ -133,12 +133,24 @@ extension Settings {
     func isOnHome(_ module: HomeModule) -> Bool { self[keyPath: module.visibility] }
     func setOnHome(_ module: HomeModule, _ on: Bool) { self[keyPath: module.visibility] = on }
 
-    /// Moves a module up (-1) or down (+1) in the Home order.
+    /// Moves a module up (-1) or down (+1) past the next module that's on Home; hidden ones keep their place.
     func move(_ module: HomeModule, by offset: Int) {
-        guard let i = homeOrder.firstIndex(of: module) else { return }
-        let j = i + offset
+        guard offset != 0, let i = homeOrder.firstIndex(of: module) else { return }
+        let step = offset > 0 ? 1 : -1
+        var j = i + step
+        while homeOrder.indices.contains(j), !isOnHome(homeOrder[j]) { j += step }
         guard homeOrder.indices.contains(j) else { return }
         homeOrder.swapAt(i, j)
+    }
+
+    /// The modules that are on Home, in order.
+    var visibleHomeOrder: [HomeModule] { homeOrder.filter(isOnHome) }
+
+    /// Turns a module on and puts it last on Home.
+    func addToHome(_ module: HomeModule) {
+        homeOrder.removeAll { $0 == module }
+        homeOrder.append(module)
+        setOnHome(module, true)
     }
 
     func moveQuickAction(_ item: QuickActionItem, by offset: Int) {

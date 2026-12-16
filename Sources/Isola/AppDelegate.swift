@@ -42,7 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island = IslandPanelController(state: state)
         HotKey.shared.register(settings.openShortcut)
         corners = ScreenCorners()
-        statusMenu = StatusMenu { [weak self] in self?.settingsWindow.show() }
+        statusMenu = StatusMenu(openIsland: { [weak self] in self?.island?.toggleFromKeyboard() },
+                                openSettings: { [weak self] in self?.settingsWindow.show() })
         state.openSettings = { [weak self] in self?.settingsWindow.show() }
 
         // Like Apple's, the volume and brightness pop-ups are for key presses. While the key interceptor is
@@ -171,13 +172,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.$replaceSystemHUD.sink { [weak self] on in
             on ? self?.mediaKeys.start() : self?.mediaKeys.stop()
         }.store(in: &bag)
-        // Hiding Apple's pop-ups is on by default and needs Accessibility: ask once, rather than leave both showing.
-        // (The flag is per name: the permission NotchIsland had doesn't carry over to Isola, so ask again.)
-        if settings.replaceSystemHUD, !AXIsProcessTrusted(), !UserDefaults.standard.bool(forKey: "askedForAccessibilityAsIsola") {
-            UserDefaults.standard.set(true, forKey: "askedForAccessibilityAsIsola")
-            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        }
         settings.$showCapsLockHUD.sink { [weak self] on in
             on ? self?.capsLock.start() : self?.capsLock.stop()
         }.store(in: &bag)
@@ -228,6 +222,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.focus.start()
         state.privacy.start()
         state.inbox.start()
+
+        // First launch: Settings opens on Start with a welcome card, which also asks for Accessibility.
+        if !UserDefaults.standard.bool(forKey: "welcomeSeen") { settingsWindow.show(pane: .start) }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

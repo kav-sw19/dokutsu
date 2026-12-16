@@ -37,7 +37,7 @@ The certificate and the Sparkle update key live only in the maintainer's keychai
 (cd build && shasum -a 256 -c Isola.dmg.sha256)
 ```
 
-Builds arm64 and x86_64 slices separately, verifies both architectures, signs ad hoc, then creates and verifies a compressed disk image with an Applications link. The outputs are `build/Isola.dmg` and its checksum. This does not notarise, install or upload anything.
+Builds arm64 and x86_64 slices separately, verifies both architectures, signs with the local certificate when it is in the keychain (ad hoc otherwise), then creates and verifies a compressed disk image with an Applications link. The outputs are `build/Isola.dmg` and its checksum. This does not notarise, install or upload anything.
 
 <details>
 <summary><b>Debug hooks</b></summary>

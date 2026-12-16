@@ -1,18 +1,41 @@
 <div align="center">
 
-<a href="https://github.com/kav-sw19/isola/releases/download/v0.7.1/Isola.mp4"><img src="docs/images/isola.webp" width="100%" alt="Isola’s music player cycling through picture themes. Watch the 60-second Mac demo."></a>
+<a href="https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4"><img src="docs/images/isola.webp" width="100%" alt="Isola’s music player cycling through picture themes. Watch the 60-second Mac demo."></a>
 
 # Isola
 
-**A free, open-source alternative to paid Mac notch apps.**
+### The free, open-source notch app for Mac.
 
-Control music, join your next call and move files between apps without leaving the window you’re working in.
+**The tools you’d pay for in a notch app, plus a few you won’t find elsewhere, free.** Music, meetings, files, clipboard, timers, notes and system pop-ups, right where you’re already looking.
 
-[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ 60s demo**](https://github.com/kav-sw19/isola/releases/download/v0.7.1/Isola.mp4)　 · 　[**30s vertical**](https://github.com/kav-sw19/isola/releases/download/v0.7.1/Isola-vertical.mp4)　 · 　[**User guide**](docs/Guide.md)
+[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ Watch the 60s demo**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)
 
-macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · 　No account or subscription
+macOS 14+　 · 　Apple silicon & Intel　 · 　Every Mac you own　 · 　[MIT licence](LICENSE)　 · 　No account, no trial, no subscription
 
 </div>
+
+## Why Isola?
+
+Notch apps such as NotchNook, Alcove, DynamicLake and Canopy are good, but they cost around $10–20 a licence, cap how many Macs you can use, and give you a 2–3 day trial to decide. Isola is free, for good.
+
+| | **Isola** | Typical paid notch app |
+| :--- | :---: | :---: |
+| Price | **Free, forever** | About $10–20 one-time, or a monthly plan |
+| Macs per licence | **Unlimited** | 2–3 |
+| Trial | **None needed** | 48–72 hours |
+| Source code | **Open (MIT)**: read it, change it, build it yourself | Closed |
+| Account or analytics | **None** | Varies |
+| Intel Macs and macOS 14 | **Yes** | Often Apple silicon or a newer macOS only |
+| Pro tier or locked features | **None**: every feature is in the one download | Some |
+
+<sub>Competitor prices and terms are taken from their own sites and published comparisons in December 2026, and change often. Check each developer’s site for current details.</sub>
+
+**What makes it different:**
+- **Claude Code in your notch.** Approve or deny an agent’s request from the island, then jump straight to its terminal tab in Terminal, iTerm2, Ghostty or tmux.
+- **`notchctl` for your scripts.** Show a running build or task, and a message when it’s done, from any shell script.
+- **Picture themes.** Six illustrated scenes (cherry blossom, sea otter, aurora, koi, neon night and autumn fox), nine colour themes, or your own.
+- **One-click mic mute for every app.** It mutes your Mac’s microphone, not one meeting app.
+- **Quiet by default.** Full-screen apps and films aren’t interrupted, and the volume, brightness and keyboard backlight pop-ups only show for changes you make, not ones macOS makes in the background.
 
 ## Install
 
@@ -21,7 +44,7 @@ macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · �
 3. Pick **Minimal** for music and a few indicators, **Everyday** for everyday tools, or **Everything** for Notes, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
 
 > [!IMPORTANT]
-> The app is ad-hoc signed, **not notarised by Apple**. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/isola/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
+> Isola is signed with its own certificate but **not notarised by Apple**, because notarisation needs a paid Apple developer account. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/isola/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
 
 **Prefer Homebrew?**
 

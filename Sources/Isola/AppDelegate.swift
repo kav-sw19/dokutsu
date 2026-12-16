@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Combine
 import NotchCore
 
@@ -285,6 +286,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let nav = SettingsNavigation.shared
             if let first = SettingsIndex.search(nav.query).first { nav.open(first) }
         case "media-sample": state.nowPlaying.injectSample()
+        case "downloads-tuck":
+            let d = UserDefaults.standard
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { d.set(!d.bool(forKey: "recentDownloadsTucked"), forKey: "recentDownloadsTucked") }
         case "focus-task": if let loc = state.inbox.tasks.last?.location { TerminalFocus.focus(loc) } else { NSLog("Isola: no task location") }
         case "task-where": NSLog("Isola task-where %@", String(describing: state.inbox.tasks.last?.location))
         case "check-updates": Updater.shared.checkNow()

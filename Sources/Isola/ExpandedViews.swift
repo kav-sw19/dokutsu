@@ -523,7 +523,8 @@ struct QuickActionsRow: View {
                     }
                 }
             } label: {
-                CapsuleLabel { Label(shortOutputName, systemImage: "hifispeaker.fill") }
+                // Just the speaker; the menu and the tooltip name the device.
+                CapsuleLabel { Image(systemName: "speaker.wave.2.fill").frame(minWidth: 16) }
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
             .help("Sound output: \(outputName)")
@@ -771,17 +772,58 @@ extension RecentDownloadsRow {
 
 struct RecentDownloadsRow: View {
     @Environment(\.islandStyle) private var style
+    @Environment(\.islandReduceMotion) private var reduce
     @ObservedObject var downloads: DownloadsMonitor
     let shelf: ShelfModel
+    /// Tucked away: the chips are pulled into the download button, which shows how many are inside.
+    @AppStorage("recentDownloadsTucked") private var tucked = false
+    /// Where each chip sits, so it can fly into (and back out of) the button.
+    @State private var chipCentres: [URL: CGFloat] = [:]
+    @State private var buttonCentre: CGFloat = 10
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "arrow.down.circle.fill").font(.system(size: 12)).foregroundStyle(style.secondary)
-            ForEach(downloads.recent, id: \.self) { url in
+            Button {
+                withAnimation(reduce ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.78)) { tucked.toggle() }
+            } label: {
+                Image(systemName: tucked ? "arrow.down.circle.fill" : "arrow.down.circle")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(tucked ? style.accent : style.secondary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 24, height: 24)
+                    .overlay(alignment: .topTrailing) {
+                        if tucked && !downloads.recent.isEmpty {
+                            Text("\(downloads.recent.count)").font(.system(size: 8, weight: .bold).monospacedDigit())
+                                .foregroundStyle(style.onAccent)
+                                .frame(minWidth: 12, minHeight: 12).background(Circle().fill(style.accent))
+                                .offset(x: 3, y: -2)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    // A little bounce as the files land in it.
+                    .scaleEffect(tucked ? 1.08 : 1)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressScaleStyle())
+            .help(tucked ? "Show your recent downloads" : "Tuck your recent downloads away")
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("downloads")).midX } action: { buttonCentre = $0 }
+
+            ForEach(Array(downloads.recent.enumerated()), id: \.element) { index, url in
                 DownloadChip(url: url, downloads: downloads, shelf: shelf, truncation: Self.truncation(for: url, among: downloads.recent))
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("downloads")).midX } action: { chipCentres[url] = $0 }
+                    // Pulled in: each chip shrinks and slides into the button, the nearest first; out again in reverse.
+                    .scaleEffect(tucked ? 0.12 : 1)
+                    .offset(x: tucked ? buttonCentre - (chipCentres[url] ?? buttonCentre) : 0)
+                    .opacity(tucked ? 0 : 1)
+                    .blur(radius: tucked && !reduce ? 3 : 0)
+                    .animation(reduce ? .easeOut(duration: 0.15)
+                               : .spring(response: 0.42, dampingFraction: 0.8).delay(Double(tucked ? index : downloads.recent.count - 1 - index) * 0.045),
+                               value: tucked)
+                    .allowsHitTesting(!tucked)
             }
             Spacer(minLength: 0)
         }
+        .coordinateSpace(name: "downloads")
         .modifier(BareRow())
     }
 }
@@ -802,7 +844,7 @@ struct DownloadChip: View {
                 .lineLimit(1).truncationMode(truncation)
         }
         .padding(.horizontal, 8).frame(maxWidth: 156, minHeight: IslandMetrics.control)
-        .background(Capsule().fill(hover ? style.fillHover : style.fill))
+        .glassCapsule(lit: hover)
         .contentShape(Capsule())
         .onHover { hover = $0 }
         .onTapGesture { NSWorkspace.shared.open(url) }

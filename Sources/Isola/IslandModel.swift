@@ -42,6 +42,25 @@ enum Activity: Equatable {
         }
     }
 
+    /// What the pop-up says, so a new message of the same kind crossfades in instead of swapping in place.
+    /// Sliders return "" so the island stays put while a level moves.
+    var contentKey: String {
+        switch self {
+        case .volume, .brightness, .keyboardLight, .timerDone: ""
+        case .capsLock(let on): "\(on)"
+        case .airPods(let info): info.name
+        case .focus(let f): "\(f.active)\(f.name)"
+        case .notify(let n): n.title + (n.subtitle ?? "")
+        case .download(let info): info.url.path
+        case .clipboard(let item): item.id.uuidString
+        case .network(let change): change.title
+        case .charger(let message): message.title
+        case .color(let hex): hex
+        case .screenshot(let shot): shot.url.path
+        case .drive(let drive): drive.url.path
+        }
+    }
+
     /// Same kind of HUD (keeps the island steady while a slider moves).
     var kind: Int {
         switch self {

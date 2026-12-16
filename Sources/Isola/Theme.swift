@@ -104,18 +104,32 @@ enum IslandSize: String, CaseIterable, Identifiable {
     var widthScale: CGFloat { self == .compact ? 0.9 : self == .large ? 1.15 : 1 }
 }
 
+/// How the island's size is changing: opening or closing, or a collapsed island growing or shrinking.
+enum IslandChange { case expand, collapse, grow, shrink }
+
 enum MotionFeel: String, CaseIterable, Identifiable {
     case snappy, smooth, bouncy, reduced
     var id: String { rawValue }
     var label: String { rawValue.capitalized }
 
-    func animation(expanding: Bool) -> Animation {
-        if self == .reduced || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return .easeOut(duration: 0.18) }
+    /// The size spring. Closing and shrinking are critically damped and quicker than opening and growing;
+    /// only growth gets a little give. Reduced snaps to the new size (nil), and the content crossfades instead.
+    func animation(for change: IslandChange) -> Animation? {
+        // (response, damping) for expand, collapse, grow, shrink.
+        let springs: [(Double, Double)]
         switch self {
-        case .snappy: return expanding ? .spring(response: 0.3, dampingFraction: 0.9) : .spring(response: 0.26, dampingFraction: 1)
-        case .bouncy: return expanding ? .spring(response: 0.45, dampingFraction: 0.68) : .spring(response: 0.36, dampingFraction: 0.85)
-        default: return expanding ? .spring(response: 0.38, dampingFraction: 0.86) : .spring(response: 0.32, dampingFraction: 1)
+        case .reduced: return nil
+        case .snappy: springs = [(0.30, 0.90), (0.24, 1), (0.26, 0.92), (0.22, 1)]
+        case .smooth: springs = [(0.38, 0.86), (0.30, 1), (0.34, 0.88), (0.26, 1)]
+        case .bouncy: springs = [(0.45, 0.68), (0.32, 1), (0.36, 0.72), (0.28, 1)]
         }
+        let (response, damping) = switch change {
+        case .expand: springs[0]
+        case .collapse: springs[1]
+        case .grow: springs[2]
+        case .shrink: springs[3]
+        }
+        return .spring(response: response, dampingFraction: damping)
     }
 }
 

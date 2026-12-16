@@ -30,20 +30,27 @@ struct ExpandedView: View {
     }
 
     private var tabs: [IslandTab] { IslandTab.enabled(settings) }
+    /// Attached: the 14 pt top corner plus the 12 pt visible inset; Floating: just the inset.
+    private var sidePadding: CGFloat { floating ? IslandMetrics.inset : 14 + IslandMetrics.inset }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 ForEach(tabs, id: \.self) { t in
                     Button { model.tab = t } label: {
-                        Image(systemName: t.symbol).font(.system(size: 11, weight: .semibold))
+                        Image(systemName: t.symbol).font(.system(size: 12, weight: .medium))
+                            .symbolVariant(t == tab ? .fill : .none)
                             .foregroundStyle(t == tab ? style.accent : style.tertiary)
-                            .frame(width: 26, height: 20)
-                            .background(Capsule().fill(style.accent.opacity(t == tab ? 0.22 : 0)))
+                            // Multi-layer symbols (timer, note, checklist) otherwise lose their opacity under
+                            // the island's custom clip shape and draw at full strength.
+                            .compositingGroup()
+                            .frame(width: IslandMetrics.tabButton.width, height: IslandMetrics.tabButton.height)
+                            .background(Capsule().fill(t == tab ? style.accentFill : .clear))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressScaleStyle())
-                    .help(t == .todo ? "To-do" : t.rawValue.capitalized)
+                    .help(t.hint)
+                    .accessibilityLabel(t.title)
                 }
                 Spacer()
                 if let feedback = model.levelFeedback {
@@ -66,15 +73,16 @@ struct ExpandedView: View {
                     model.tab = .home
                     state.openSettings()
                 } label: {
-                    Image(systemName: "gearshape.fill").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "gearshape").font(.system(size: 12, weight: .medium))
                         .foregroundStyle(style.tertiary)
-                        .frame(width: 24, height: 20)
+                        .frame(width: IslandMetrics.tabButton.width, height: IslandMetrics.tabButton.height)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScaleStyle())
-                .help("Settings")
+                .help("Settings: make the island yours")
+                .accessibilityLabel("Settings")
             }
-            .padding(.horizontal, floating ? 18 : 24)
+            .padding(.horizontal, sidePadding)
             .frame(height: floating ? ExpandedStyle.cardTopRow : notch.height)
             .padding(.top, floating ? notch.height + ExpandedStyle.gap : 0)
             .animation(.easeOut(duration: 0.15), value: model.levelFeedback == nil)
@@ -91,8 +99,8 @@ struct ExpandedView: View {
                 case .mirror: MirrorTab(mirror: state.mirror)
                 }
             }
-            .padding(.horizontal, floating ? 18 : 24)
-            .padding(.top, 4)
+            .padding(.horizontal, sidePadding)
+            .padding(.top, IslandMetrics.belowTabs)
             Spacer(minLength: 0)
         }
     }
@@ -123,7 +131,7 @@ struct HomeTab: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: IslandMetrics.homeSpacing) {
             // A blocked agent always comes first, whatever the layout.
             if settings.agentApprovals {
                 ForEach(inbox.approvals) { request in ApprovalCard(request: request, inbox: inbox) }
@@ -132,11 +140,11 @@ struct HomeTab: View {
                 self.module(module)
             }
             if settings.homeOrder.allSatisfy({ !settings.isOnHome($0) }) && inbox.approvals.isEmpty {
-                Button { state.openSettings() } label: {
-                    Label("Home is empty. Choose what goes here in Settings.", systemImage: "square.grid.2x2")
-                        .font(.system(size: 11)).foregroundStyle(style.tertiary)
+                IslandEmptyState(symbol: "square.grid.2x2", title: "Home is empty.", actionTitle: "Choose what goes here") {
+                    SettingsNavigation.shared.pane = .home
+                    state.openSettings()
                 }
-                .buttonStyle(.plain).frame(height: 30)
+                .frame(height: IslandEmptyState.height)
             }
         }
         .onAppear { if settings.deviceBatteries { state.batteries.refresh() } }
@@ -178,6 +186,18 @@ struct HomeTab: View {
     }
 }
 
+extension IslandMetrics {
+    /// Footer rows under a list (counts and text actions such as Clear).
+    static let footer: CGFloat = 22
+
+    /// A list of `listRow` rows that shows up to four at once; more scroll.
+    static func listHeight(items: Int) -> CGFloat {
+        let rows = CGFloat(min(max(items, 1), 4))
+        return rows * listRow + (rows - 1) * listSpacing
+    }
+}
+
+/// A Home row that shows information: a surface, lifted by a hairline shadow on light themes.
 struct RowBackground: ViewModifier {
     @Environment(\.islandStyle) private var style
     func body(content: Content) -> some View {
@@ -185,6 +205,139 @@ struct RowBackground: ViewModifier {
             .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
                 .fill(style.surface)
                 .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+    }
+}
+
+/// A Home row that holds controls (chips) rather than information: no surface, so chips don't sit on a
+/// second fill, and the first chip lines up with the content edge.
+struct BareRow: ViewModifier {
+    func body(content: Content) -> some View {
+        content.frame(height: IslandMetrics.row)
+    }
+}
+
+enum CapsuleKind { case neutral, accent, danger, positive }
+
+/// The look of every capsule control: chips, presets, timer controls, Shelf actions, Allow / Deny / Join.
+/// Disabled controls keep their fill and dim only the label.
+struct CapsuleLabel<Content: View>: View {
+    @Environment(\.islandStyle) private var style
+    @Environment(\.isEnabled) private var isEnabled
+    var kind: CapsuleKind = .neutral
+    @ViewBuilder var content: Content
+    @State private var hover = false
+
+    var body: some View {
+        content.font(IslandType.label).lineLimit(1)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 10).frame(height: IslandMetrics.control)
+            .background(Capsule().fill(background))
+            .contentShape(Capsule())
+            .onHover { hover = $0 }
+    }
+
+    private var foreground: Color {
+        guard isEnabled else { return style.tertiary }
+        switch kind {
+        case .neutral: return style.text
+        case .accent: return style.accent
+        case .danger: return .red
+        case .positive: return .black
+        }
+    }
+
+    private var background: Color {
+        let lit = hover && isEnabled
+        switch kind {
+        case .neutral: return lit ? style.fillHover : style.fill
+        case .accent: return style.accent.opacity(lit ? 0.26 : 0.18)
+        case .danger: return Color.red.opacity(lit ? 0.24 : 0.16)
+        case .positive: return isEnabled ? .green : style.fill
+        }
+    }
+}
+
+struct CapsuleButtonStyle: ButtonStyle {
+    var kind: CapsuleKind = .neutral
+    func makeBody(configuration: Configuration) -> some View {
+        CapsuleLabel(kind: kind) { configuration.label }
+            .modifier(PressFeedback(pressed: configuration.isPressed))
+    }
+}
+
+/// The press response of `PressScaleStyle`, for button styles that draw their own capsule.
+private struct PressFeedback: ViewModifier {
+    var pressed: Bool
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: pressed) { _, pressed in
+                if pressed && Settings.shared.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+            }
+            .scaleEffect(pressed ? 0.94 : 1)
+            .opacity(pressed ? 0.75 : 1)
+            .animation(.easeOut(duration: 0.12), value: pressed)
+    }
+}
+
+/// Footer text buttons (Copy, Clear, Clear done, Terminal): accent when they can act, tertiary when they
+/// can't, and a capsule on hover, so they read as buttons rather than labels.
+struct TextActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        TextActionLabel(configuration: configuration)
+    }
+}
+
+private struct TextActionLabel: View {
+    @Environment(\.islandStyle) private var style
+    @Environment(\.isEnabled) private var isEnabled
+    let configuration: ButtonStyleConfiguration
+    @State private var hover = false
+
+    var body: some View {
+        configuration.label.font(IslandType.label).lineLimit(1)
+            .foregroundStyle(isEnabled ? style.accent : style.tertiary)
+            .padding(.horizontal, 8).frame(height: IslandMetrics.footer)
+            .background(Capsule().fill(hover && isEnabled ? style.surfaceHover : .clear))
+            .contentShape(Capsule())
+            .onHover { hover = $0 }
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Every tab's empty (or loading) state, centred in the tab's content box: a glyph, what goes here,
+/// and optionally how to get started.
+struct IslandEmptyState: View {
+    /// The content box of a tab that has nothing to list.
+    static let height: CGFloat = 70
+
+    @Environment(\.islandStyle) private var style
+    var symbol: String
+    /// Shows a spinner instead of the symbol.
+    var loading = false
+    var title: String
+    var detail: String? = nil
+    /// Colours the glyph and text, as the Shelf does while files are dragged over it.
+    var tint: Color? = nil
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Group {
+                if loading { Spinner(color: style.accent).frame(width: 16, height: 16) }
+                else { Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(tint ?? style.tertiary) }
+            }
+            .frame(height: 22)
+            Text(title).font(IslandType.bodyEmphasis).foregroundStyle(tint ?? style.secondary)
+            if let detail {
+                Text(detail).font(.system(size: 11)).foregroundStyle(tint ?? style.secondary)
+            }
+            if let actionTitle, let action {
+                Button(actionTitle, action: action).buttonStyle(TextActionStyle())
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -196,18 +349,17 @@ struct UpNextRow: View {
     var body: some View {
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 1.5).fill(Color(nsColor: event.color)).frame(width: 3, height: 18)
-            Text(event.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(style.text).lineLimit(1)
+            Text(event.title).font(IslandType.bodyEmphasis).foregroundStyle(style.text).lineLimit(1)
             TimelineView(.periodic(from: .now, by: 15)) { ctx in
                 Text("\(event.start.formatted(date: .omitted, time: .shortened)) · \(Format.until(event.start, now: ctx.date))")
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(style.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
             if let url = event.joinURL {
-                Button { NSWorkspace.shared.open(url) } label: {
-                    Text("Join").font(.system(size: 11, weight: .semibold)).foregroundStyle(.black)
-                        .padding(.horizontal, 10).frame(height: 20).background(Capsule().fill(Color.green))
-                }
-                .buttonStyle(PressScaleStyle())
+                Button { NSWorkspace.shared.open(url) } label: { Text("Join").fontWeight(.semibold) }
+                    .buttonStyle(CapsuleButtonStyle(kind: .positive))
+                    // 3 pt from the row's edge on every side, so the capsule nests in the row's corner.
+                    .padding(.trailing, -7)
             }
         }
         .modifier(RowBackground())
@@ -222,20 +374,32 @@ struct ApprovalCard: View {
     let request: ApprovalRequest
     let inbox: TaskInbox
 
+    // SwiftUI's line heights for these fonts, so `height(for:width:design:)`, which sizes the island, matches what's drawn.
+    private static let padding: CGFloat = 10
+    private static let headerHeight: CGFloat = 14
+    private static let titleLine: CGFloat = 16
+    private static let detailLine: CGFloat = 14
+
+    private var detail: String? { request.detail.flatMap { $0 == request.title ? nil : $0 } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "hand.raised.fill").font(.system(size: 11)).foregroundStyle(.orange)
                 Text(request.source ?? "Permission request").font(.system(size: 11, weight: .semibold)).foregroundStyle(style.secondary)
                 Spacer()
+                // The timeout has a consequence, so it's information (secondary), not decoration.
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     Text("terminal in \(max(0, Int(request.expires.timeIntervalSince(ctx.date))))s")
-                        .font(.system(size: 10).monospacedDigit()).foregroundStyle(style.tertiary)
+                        .font(IslandType.caption).foregroundStyle(style.secondary)
                 }
             }
-            Text(request.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(style.text).lineLimit(2)
-            if let detail = request.detail, detail != request.title {
+            .frame(height: Self.headerHeight)
+            Text(request.title).font(IslandType.headline).foregroundStyle(style.text).lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail {
                 Text(detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(style.secondary).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 6) {
                 Spacer()
@@ -247,24 +411,49 @@ struct ApprovalCard: View {
                     Label("Terminal", systemImage: request.location != nil ? "arrow.up.forward.app" : "terminal")
                         .labelStyle(CompactLabel())
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(style.secondary).padding(.horizontal, 6)
+                .buttonStyle(TextActionStyle())
                 .help(request.location != nil ? "Answer in the terminal, and switch to it" : "Answer in the terminal")
-                Button { inbox.answer(request, allow: false) } label: {
-                    Text("Deny").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
-                        .padding(.horizontal, 12).frame(height: 22).background(Capsule().strokeBorder(Color.red.opacity(0.6)))
-                }
-                .buttonStyle(PressScaleStyle())
-                Button { inbox.answer(request, allow: true) } label: {
-                    Text("Allow").font(.system(size: 11, weight: .semibold)).foregroundStyle(.black)
-                        .padding(.horizontal, 12).frame(height: 22).background(Capsule().fill(Color.green))
-                }
-                .buttonStyle(PressScaleStyle())
+                Button { inbox.answer(request, allow: false) } label: { Text("Deny").fontWeight(.semibold) }
+                    .buttonStyle(CapsuleButtonStyle(kind: .danger))
+                Button { inbox.answer(request, allow: true) } label: { Text("Allow").fontWeight(.semibold) }
+                    .buttonStyle(CapsuleButtonStyle(kind: .positive))
             }
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.orange.opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.orange.opacity(0.35)))
+        .padding(Self.padding)
+        .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
+            .fill(Color.orange.opacity(style.isLight ? 0.08 : 0.10)))
+        .overlay(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).strokeBorder(Color.orange.opacity(0.18)))
+    }
+
+    /// The card's height at this width, worked out from the same fonts and line limits it draws with.
+    static func height(for request: ApprovalRequest, width: CGFloat, design: Font.Design) -> CGFloat {
+        let inner = width - 2 * padding
+        let title = lines(request.title, font: font(13, .semibold, design), width: inner)
+        var height = 2 * padding + headerHeight + 6 + CGFloat(title) * titleLine + 6 + IslandMetrics.control
+        if let detail = request.detail, detail != request.title {
+            // The island's `.fontDesign` wins over the detail's own monospaced design, so measure in the island's.
+            height += 6 + CGFloat(lines(detail, font: font(11, .regular, design), width: inner)) * detailLine
+        }
+        return height
+    }
+
+    private static func font(_ size: CGFloat, _ weight: NSFont.Weight, _ design: Font.Design) -> NSFont {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        let system: NSFontDescriptor.SystemDesign = switch design {
+        case .rounded: .rounded
+        case .monospaced: .monospaced
+        case .serif: .serif
+        default: .default
+        }
+        return base.fontDescriptor.withDesign(system).flatMap { NSFont(descriptor: $0, size: size) } ?? base
+    }
+
+    /// Lines the text wraps to (one or two, as drawn).
+    private static func lines(_ text: String, font: NSFont, width: CGFloat) -> Int {
+        let rect = (text as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                                                   options: [.usesLineFragmentOrigin], attributes: [.font: font])
+        let line = NSLayoutManager().defaultLineHeight(for: font)
+        return min(2, max(1, Int((rect.height / line).rounded())))
     }
 }
 
@@ -279,7 +468,7 @@ struct QuickActionsRow: View {
             ForEach(items) { item in action(item) }
             Spacer(minLength: 0)
         }
-        .modifier(RowBackground())
+        .modifier(BareRow())
         .onAppear { quick.refreshMic(); quick.refreshOutputs() }
     }
 
@@ -287,7 +476,7 @@ struct QuickActionsRow: View {
     private func action(_ item: QuickActionItem) -> some View {
         switch item {
         case .keepAwake:
-            chip(quick.isAwake ? "cup.and.saucer.fill" : "cup.and.saucer", awakeLabel, on: quick.isAwake) { quick.toggleAwake() }
+            chip(quick.isAwake ? "cup.and.saucer.fill" : "cup.and.saucer", awakeLabel, kind: quick.isAwake ? .accent : .neutral) { quick.toggleAwake() }
                 .contextMenu {
                     Button("Keep awake for 15 minutes") { quick.keepAwake(for: 15 * 60) }
                     Button("Keep awake for 1 hour") { quick.keepAwake(for: 3600) }
@@ -298,12 +487,13 @@ struct QuickActionsRow: View {
                 }
                 .help("Keep the Mac awake. Right-click for a duration.")
         case .mic:
-            chip(quick.micMuted ? "mic.slash.fill" : "mic.fill", quick.micMuted ? "Muted" : "Mic", on: quick.micMuted, tint: .red) { quick.toggleMic() }
+            chip(quick.micMuted ? "mic.slash.fill" : "mic.fill", quick.micMuted ? "Muted" : "Mic", kind: quick.micMuted ? .danger : .neutral) { quick.toggleMic() }
                 .help("Mute the microphone in every app")
         case .colour:
-            chip("eyedropper", "Colour", on: false) { quick.pickColor() }
+            chip("eyedropper", "Colour") { quick.pickColor() }
                 .help("Pick a colour on screen; its hex is copied")
         case .output:
+            // A plain menu button so the chip looks like its neighbours; it names the device sound goes to now.
             Menu {
                 ForEach(quick.outputs) { device in
                     Button { quick.setOutput(device) } label: {
@@ -311,20 +501,18 @@ struct QuickActionsRow: View {
                     }
                 }
             } label: {
-                Label("Output", systemImage: "hifispeaker.fill").font(.system(size: 11, weight: .medium))
+                CapsuleLabel { Label(shortOutputName, systemImage: "hifispeaker.fill") }
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .padding(.horizontal, 8).frame(height: 22)
-            .background(Capsule().fill(style.surface))
-            .help("Sound output: \(currentOutputName)")
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            .help("Sound output: \(outputName)")
         case .lock:
-            chip("lock.fill", "Lock", on: false) { quick.lockScreen() }.help("Lock the screen")
+            chip("lock.fill", "Lock") { quick.lockScreen() }.help("Lock the screen")
         case .screenshot:
-            chip("camera.viewfinder", "Capture", on: false) { quick.screenshot() }.help("Open the Screenshot tool")
+            chip("camera.viewfinder", "Capture") { quick.screenshot() }.help("Open the Screenshot tool")
         case .sleepDisplay:
-            chip("moon.zzz.fill", "Sleep", on: false) { quick.sleepDisplay() }.help("Turn the display off")
+            chip("moon.zzz.fill", "Sleep") { quick.sleepDisplay() }.help("Turn the display off")
         case .darkMode:
-            chip("circle.lefthalf.filled", "Dark", on: NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua) {
+            chip("circle.lefthalf.filled", "Dark", kind: NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .accent : .neutral) {
                 quick.toggleDarkMode()
             }
             .help("Switch between Light and Dark")
@@ -337,20 +525,15 @@ struct QuickActionsRow: View {
         return until.formatted(date: .omitted, time: .shortened)
     }
 
-    private var currentOutputName: String {
-        let name = quick.outputs.first { $0.id == quick.currentOutput }?.name ?? "Output"
-        return name.count > 14 ? String(name.prefix(13)) + "…" : name
+    private var outputName: String { quick.outputs.first { $0.id == quick.currentOutput }?.name ?? "Output" }
+
+    private var shortOutputName: String {
+        outputName.count > 14 ? String(outputName.prefix(13)) + "…" : outputName
     }
 
-    private func chip(_ symbol: String, _ label: String, on: Bool, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(label, systemImage: symbol).font(.system(size: 11, weight: .medium))
-                .foregroundStyle(on ? (tint ?? style.accent) : style.text)
-                .padding(.horizontal, 8).frame(height: 22)
-                .background(Capsule().fill(on ? (tint ?? style.accent).opacity(0.2) : style.surface))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(PressScaleStyle())
+    private func chip(_ symbol: String, _ label: String, kind: CapsuleKind = .neutral, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(label, systemImage: symbol) }
+            .buttonStyle(CapsuleButtonStyle(kind: kind))
     }
 }
 
@@ -388,7 +571,7 @@ struct AgendaRow: View {
             ForEach(events.prefix(3), id: \.id) { event in
                 HStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 1).fill(Color(nsColor: event.color)).frame(width: 2.5, height: 14)
-                    Text(event.start.formatted(date: .omitted, time: .shortened)).font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                    Text(event.start.formatted(date: .omitted, time: .shortened)).font(.system(size: 11, weight: .semibold).monospacedDigit())
                         .foregroundStyle(style.secondary)
                     Text(event.title).font(.system(size: 11, weight: .medium)).foregroundStyle(style.text).lineLimit(1)
                 }
@@ -410,7 +593,7 @@ struct WorldClockRow: View {
                 ForEach(zones.prefix(4), id: \.self) { zone in
                     HStack(spacing: 5) {
                         Text(WorldClock.name(for: zone)).font(.system(size: 11)).foregroundStyle(style.secondary).lineLimit(1)
-                        Text(Self.time(ctx.date, zone)).font(.system(size: 11.5, weight: .semibold).monospacedDigit()).foregroundStyle(style.text)
+                        Text(Self.time(ctx.date, zone)).font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(style.text)
                     }
                 }
                 Spacer(minLength: 0)
@@ -493,17 +676,16 @@ struct DrivesRow: View {
                 ForEach(drives.drives) { drive in
                     Button { drives.eject(drive) } label: {
                         HStack(spacing: 5) {
-                            Text(drive.name).font(.system(size: 11, weight: .medium)).foregroundStyle(style.text).lineLimit(1)
+                            Text(drive.name)
                             Image(systemName: "eject.fill").font(.system(size: 9)).foregroundStyle(style.secondary)
                         }
-                        .padding(.horizontal, 8).frame(height: 22).background(Capsule().fill(style.surface))
                     }
-                    .buttonStyle(PressScaleStyle())
+                    .buttonStyle(CapsuleButtonStyle())
                     .help("Eject \(drive.name)")
                 }
                 Spacer(minLength: 0)
             }
-            .modifier(RowBackground())
+            .modifier(BareRow())
         }
     }
 }
@@ -531,7 +713,7 @@ struct RecentDownloadsRow: View {
             }
             Spacer(minLength: 0)
         }
-        .modifier(RowBackground())
+        .modifier(BareRow())
     }
 }
 
@@ -547,11 +729,11 @@ struct DownloadChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 15, height: 15)
-            Text(url.lastPathComponent).font(.system(size: 11, weight: .medium)).foregroundStyle(style.text)
+            Text(url.lastPathComponent).font(IslandType.label).foregroundStyle(style.text)
                 .lineLimit(1).truncationMode(truncation)
         }
-        .padding(.horizontal, 7).frame(maxWidth: 156, minHeight: 22)
-        .background(Capsule().fill(hover ? style.surfaceHover : style.surface))
+        .padding(.horizontal, 8).frame(maxWidth: 156, minHeight: IslandMetrics.control)
+        .background(Capsule().fill(hover ? style.fillHover : style.fill))
         .contentShape(Capsule())
         .onHover { hover = $0 }
         .onTapGesture { NSWorkspace.shared.open(url) }
@@ -578,19 +760,15 @@ struct TaskRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Spinner(color: style.accent).frame(width: 12, height: 12)
-            Text(task.title).font(.system(size: 12, weight: .medium)).foregroundStyle(style.text).lineLimit(1)
+            Text(task.title).font(IslandType.bodyEmphasis).foregroundStyle(style.text).lineLimit(1)
             Spacer()
             if hover, let location = task.location {
-                if isAgent && location.canSendKeys {
-                    Button { TerminalFocus.sendEscape(location) } label: {
-                        Image(systemName: "stop.circle").font(.system(size: 12)).foregroundStyle(style.secondary)
+                HStack(spacing: 0) {
+                    if isAgent && location.canSendKeys {
+                        RowIconButton(symbol: "stop.circle", help: "Interrupt: press Esc in its terminal") { TerminalFocus.sendEscape(location) }
                     }
-                    .buttonStyle(.plain).help("Interrupt: press Esc in its terminal")
+                    RowIconButton(symbol: "arrow.up.forward.app", help: "Switch to its terminal") { TerminalFocus.focus(location) }
                 }
-                Button { TerminalFocus.focus(location) } label: {
-                    Image(systemName: "arrow.up.forward.app").font(.system(size: 12)).foregroundStyle(style.secondary)
-                }
-                .buttonStyle(.plain).help("Switch to its terminal")
             }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(Format.clock(ctx.date.timeIntervalSince(task.started))).font(.system(size: 11, weight: .medium).monospacedDigit())
@@ -612,16 +790,36 @@ struct TimerRow: View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             HStack(spacing: 8) {
                 ProgressRing(progress: timer.progress(at: ctx.date), color: style.accent, lineWidth: 2).frame(width: 13, height: 13)
-                Text("Timer").font(.system(size: 12, weight: .medium)).foregroundStyle(style.text)
+                Text("Timer").font(IslandType.bodyEmphasis).foregroundStyle(style.text)
                 Spacer()
                 Text(Format.clock(timer.remaining(at: ctx.date))).font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(style.accent)
-                Button { timer.isRunning ? timer.pause() : timer.resume() } label: {
-                    Image(systemName: timer.isRunning ? "pause.fill" : "play.fill").font(.system(size: 10)).foregroundStyle(style.text).frame(width: 20, height: 20)
+                RowIconButton(symbol: timer.isRunning ? "pause.fill" : "play.fill", help: timer.isRunning ? "Pause" : "Resume", tint: style.text) {
+                    timer.isRunning ? timer.pause() : timer.resume()
                 }
-                .buttonStyle(PressScaleStyle())
+                .padding(.trailing, -6)
             }
         }
         .modifier(RowBackground())
+    }
+}
+
+/// An icon-only button inside a row: a 24 pt target around an 11 pt glyph.
+struct RowIconButton: View {
+    @Environment(\.islandStyle) private var style
+    let symbol: String
+    let help: String
+    var tint: Color? = nil
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint ?? style.secondary)
+                .frame(width: IslandMetrics.iconHit, height: IslandMetrics.iconHit)
+                .contentShape(Rectangle())
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(PressScaleStyle())
+        .help(help)
     }
 }
 
@@ -636,25 +834,33 @@ struct TimerTab: View {
     @State private var mode: TimerMode = .timer
     private let presets: [(String, TimeInterval)] = [("1m", 60), ("5m", 300), ("10m", 600), ("25m", 1500), ("45m", 2700)]
 
+    /// The ring, and the controls beside it, in every mode.
+    static let bodyHeight: CGFloat = 66
+    /// The mode switch, then the body.
+    static let contentHeight = IslandMetrics.segment + 8 + bodyHeight
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 2) {
                 ForEach(TimerMode.allCases, id: \.self) { m in
                     Button { mode = m } label: {
-                        Text(m.rawValue).font(.system(size: 10.5, weight: .semibold))
+                        Text(m.rawValue).font(IslandType.segment)
                             .foregroundStyle(mode == m ? style.text : style.tertiary)
-                            .padding(.horizontal, 9).frame(height: 20)
-                            .background(Capsule().fill(mode == m ? style.surfaceHover : .clear))
+                            .padding(.horizontal, 10).frame(height: IslandMetrics.segment)
+                            .background(Capsule().fill(mode == m ? style.fill : .clear))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            switch mode {
-            case .timer: timerView
-            case .pomodoro: pomodoroView
-            case .stopwatch: stopwatchView
+            Group {
+                switch mode {
+                case .timer: timerView
+                case .pomodoro: pomodoroView
+                case .stopwatch: stopwatchView
+                }
             }
+            .frame(height: Self.bodyHeight)
         }
         .onAppear {
             // Open on whatever is running.
@@ -665,20 +871,28 @@ struct TimerTab: View {
     // MARK: Timer
 
     private var timerView: some View {
-        HStack(spacing: 16) {
-            ring(progress: timer.isActive && timer.pomodoro == nil ? nil : 0, label: timer.pomodoro == nil && timer.isActive ? nil : "--:--", color: style.accent)
+        let running = timer.isActive && timer.pomodoro == nil
+        return HStack(spacing: 16) {
+            ring(progress: running ? nil : 0, label: running ? nil : "0:00", color: running ? style.accent : nil)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     ForEach(presets, id: \.0) { preset in
-                        pill(preset.0, tint: style.accent) { timer.start(preset.1) }
+                        Button { timer.start(preset.1) } label: { Text(preset.0).fontWeight(.semibold).frame(minWidth: 22) }
+                            .buttonStyle(CapsuleButtonStyle(kind: .accent))
                     }
                 }
-                HStack(spacing: 6) {
-                    control("plus", "1 min", enabled: timer.isActive) { timer.add(60) }
-                    control(timer.isRunning ? "pause.fill" : "play.fill", timer.isRunning || !timer.isActive ? "Pause" : "Resume", enabled: timer.isActive) {
-                        timer.isRunning ? timer.pause() : timer.resume()
+                // Nothing to pause or cancel until a timer runs.
+                if timer.isActive {
+                    HStack(spacing: 6) {
+                        control("plus", "1 min") { timer.add(60) }
+                        control(timer.isRunning ? "pause.fill" : "play.fill", timer.isRunning ? "Pause" : "Resume") {
+                            timer.isRunning ? timer.pause() : timer.resume()
+                        }
+                        control("xmark", "Cancel") { timer.cancel() }
                     }
-                    control("xmark", "Cancel", enabled: timer.isActive) { timer.cancel() }
+                } else {
+                    Text("Pick a length to start.").font(.system(size: 11)).foregroundStyle(style.secondary)
+                        .frame(height: IslandMetrics.control)
                 }
             }
             Spacer(minLength: 0)
@@ -691,26 +905,26 @@ struct TimerTab: View {
         let step = timer.pomodoro
         let tint: Color = step?.phase == .focus || step == nil ? style.accent : .green
         return HStack(spacing: 16) {
-            ring(progress: step == nil ? 0 : nil, label: step == nil ? "25:00" : nil, color: tint)
-            VStack(alignment: .leading, spacing: 8) {
+            ring(progress: step == nil ? 0 : nil, label: step == nil ? "25:00" : nil, color: step == nil ? nil : tint)
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    Text(step?.phase.label ?? "Focus sessions").font(.system(size: 13, weight: .semibold)).foregroundStyle(style.text)
+                    Text(step?.phase.label ?? "Focus sessions").font(IslandType.headline).foregroundStyle(style.text)
                     HStack(spacing: 4) {
                         ForEach(1...PomodoroRules.rounds, id: \.self) { r in
                             Circle().fill(r <= (step?.round ?? 0) ? tint : style.track).frame(width: 6, height: 6)
                         }
                     }
                 }
-                Text("25 min focus, 5 min break, 15 after every fourth.").font(.system(size: 10.5)).foregroundStyle(style.tertiary)
+                Text("25 min focus, 5 min break, 15 after every fourth.").font(.system(size: 11)).foregroundStyle(style.secondary)
                 HStack(spacing: 6) {
                     if step == nil {
-                        control("play.fill", "Start", enabled: true) { timer.startPomodoro() }
+                        control("play.fill", "Start") { timer.startPomodoro() }
                     } else {
-                        control(timer.isRunning ? "pause.fill" : "play.fill", timer.isRunning ? "Pause" : "Resume", enabled: true) {
+                        control(timer.isRunning ? "pause.fill" : "play.fill", timer.isRunning ? "Pause" : "Resume") {
                             timer.isRunning ? timer.pause() : timer.resume()
                         }
-                        control("forward.end.fill", "Skip", enabled: true) { timer.skipPhase() }
-                        control("stop.fill", "Stop", enabled: true) { timer.cancel() }
+                        control("forward.end.fill", "Skip") { timer.skipPhase() }
+                        control("stop.fill", "Stop") { timer.cancel() }
                     }
                 }
             }
@@ -725,16 +939,16 @@ struct TimerTab: View {
             TimelineView(.periodic(from: .now, by: 0.1)) { ctx in
                 Text(Self.precise(stopwatch.elapsed(at: ctx.date)))
                     .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
+                    .tracking(-0.6)
                     .foregroundStyle(stopwatch.isActive ? style.text : style.tertiary)
             }
             .frame(minWidth: 150, alignment: .leading)
             HStack(spacing: 6) {
-                control(stopwatch.isRunning ? "pause.fill" : "play.fill", stopwatch.isRunning ? "Pause" : (stopwatch.isActive ? "Resume" : "Start"), enabled: true) { stopwatch.toggle() }
+                control(stopwatch.isRunning ? "pause.fill" : "play.fill", stopwatch.isRunning ? "Pause" : (stopwatch.isActive ? "Resume" : "Start")) { stopwatch.toggle() }
                 control("arrow.counterclockwise", "Reset", enabled: stopwatch.isActive) { stopwatch.reset() }
             }
             Spacer(minLength: 0)
         }
-        .frame(height: 64)
     }
 
     static func precise(_ s: TimeInterval) -> String {
@@ -746,34 +960,24 @@ struct TimerTab: View {
     // MARK: Pieces
 
     /// `progress` nil means "live from the timer"; `label` nil shows the remaining time.
-    private func ring(progress: Double?, label: String?, color: Color) -> some View {
+    /// `color` nil is the idle ring: a plain track and a dimmed label.
+    private func ring(progress: Double?, label: String?, color: Color?) -> some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
             ZStack {
-                ProgressRing(progress: progress ?? timer.progress(at: ctx.date), color: color, lineWidth: 5)
+                // ProgressRing draws its track at 0.22 of the colour, so the text colour gives the neutral track.
+                ProgressRing(progress: progress ?? timer.progress(at: ctx.date), color: color ?? style.text, lineWidth: 5)
                 Text(label ?? Format.clock(timer.remaining(at: ctx.date)))
-                    .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(label == nil ? style.text : style.tertiary)
             }
         }
         .frame(width: 66, height: 66)
     }
 
-    private func pill(_ text: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(tint)
-                .frame(width: 42, height: 24).background(Capsule().fill(tint.opacity(0.18)))
-        }
-        .buttonStyle(PressScaleStyle())
-    }
-
-    private func control(_ symbol: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(label, systemImage: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(style.text)
-                .padding(.horizontal, 10).frame(height: 24).background(Capsule().fill(style.surfaceHover))
-        }
-        .buttonStyle(PressScaleStyle())
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.35)
+    private func control(_ symbol: String, _ label: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(label, systemImage: symbol).fontWeight(.semibold) }
+            .buttonStyle(CapsuleButtonStyle())
+            .disabled(!enabled)
     }
 }
 
@@ -784,33 +988,39 @@ struct ShelfTab: View {
     @ObservedObject var shelf: ShelfModel
     @ObservedObject var model: IslandModel
 
+    /// The tray (or drop area) height.
+    static let trayHeight: CGFloat = 92
+
     var body: some View {
         if shelf.items.isEmpty {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
                 .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                 .foregroundStyle(model.dropTargeted ? style.accent : style.tertiary)
                 .overlay {
-                    VStack(spacing: 4) {
-                        Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 20))
-                        Text("Drop files on the notch to keep them here").font(.system(size: 11, weight: .medium))
-                    }
-                    .foregroundStyle(model.dropTargeted ? style.accent : style.secondary)
+                    IslandEmptyState(symbol: "tray.and.arrow.down", title: "Drop files on the notch to keep them here.",
+                                     detail: "Drag them out when you need them.", tint: model.dropTargeted ? style.accent : nil)
                 }
-                .frame(height: 92)
+                .frame(height: Self.trayHeight)
         } else {
             HStack(alignment: .top, spacing: 10) {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 4) {
                         ForEach(shelf.items, id: \.self) { url in ShelfItem(url: url, shelf: shelf) }
                     }
+                    .padding(4)
                 }
-                .frame(height: 92)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .frame(height: Self.trayHeight)
+                .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                    .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+                .clipShape(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
                     .strokeBorder(model.dropTargeted ? style.accent : Color.clear, lineWidth: 1.5))
-                VStack(spacing: 6) {
+                // Three 24 pt actions spaced to the tray's height.
+                VStack(spacing: (Self.trayHeight - 3 * IslandMetrics.control) / 2) {
                     side("dot.radiowaves.left.and.right", "AirDrop") { shelf.airDrop(shelf.items) }
                     side("folder", "Reveal") { shelf.reveal(shelf.items) }
                     side("trash", "Clear") { shelf.clear() }
+                        .help("Clear the Shelf. Your files stay where they are.")
                 }
             }
         }
@@ -818,11 +1028,17 @@ struct ShelfTab: View {
 
     private func side(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(label, systemImage: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(style.text)
-                .frame(width: 84, height: 26, alignment: .leading).padding(.leading, 8)
-                .background(Capsule().fill(style.surfaceHover))
+            Label(label, systemImage: symbol).labelStyle(FixedIconLabel()).fontWeight(.semibold)
+                .frame(width: 76, alignment: .leading)
         }
-        .buttonStyle(PressScaleStyle())
+        .buttonStyle(CapsuleButtonStyle())
+    }
+}
+
+/// Icon in a fixed 16 pt column, so labels in a stack start at the same x whatever the symbol's width.
+struct FixedIconLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) { configuration.icon.frame(width: 16); configuration.title }
     }
 }
 
@@ -839,14 +1055,18 @@ struct ShelfItem: View {
             Text(url.lastPathComponent).font(.system(size: 10, weight: .medium)).foregroundStyle(style.text)
                 .lineLimit(2).minimumScaleFactor(0.85).truncationMode(.middle).multilineTextAlignment(.center).frame(width: 80)
         }
-        .padding(6)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(hover ? style.surface : Color.clear))
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .frame(height: ShelfTab.trayHeight - 8, alignment: .top)
+        // Concentric with the tray: its 12 pt corner less the 4 pt inset.
+        .background(RoundedRectangle(cornerRadius: IslandMetrics.innerRadius, style: .continuous).fill(hover ? style.surfaceHover : Color.clear))
         .overlay(alignment: .topTrailing) {
             if hover {
                 Button { shelf.remove(url) } label: {
                     Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(style.text)
+                        .frame(width: IslandMetrics.iconHit, height: IslandMetrics.iconHit).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help("Remove from Shelf")
             }
         }
         .onHover { hover = $0 }
@@ -870,6 +1090,13 @@ struct NotesTab: View {
     @ObservedObject var notes: NotesModel
     let model: IslandModel
     @SwiftUI.FocusState private var focused: Bool
+    @State private var copied = false
+    /// Clear asks once ("Clear all?") before it wipes the note.
+    @State private var confirmingClear = false
+    @State private var clearReset: DispatchWorkItem?
+
+    static let editorHeight: CGFloat = 92
+    static let contentHeight = editorHeight + 6 + IslandMetrics.footer
 
     var body: some View {
         VStack(spacing: 6) {
@@ -878,35 +1105,55 @@ struct NotesTab: View {
                     // Same font and origin as the editor's first line (its text view pads lines by 5 pt),
                     // so the placeholder sits exactly where typing starts.
                     Text("Jot something down. It stays here until you clear it.")
-                        .font(.system(size: 12.5)).foregroundStyle(style.tertiary)
+                        .font(.system(size: 13)).foregroundStyle(style.tertiary)
                         .padding(.leading, 5)
                         .allowsHitTesting(false)
                 }
                 TextEditor(text: $notes.text)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(style.text)
                     .scrollContentBackground(.hidden)
                     .focused($focused)
                     .onExitCommand { focused = false; model.expanded = false; model.tab = .home }
             }
             .padding(.horizontal, 6).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(style.surface))
-            .frame(height: 92)
-            HStack(spacing: 8) {
-                Text("\(notes.text.count) characters").font(.system(size: 10)).foregroundStyle(style.tertiary)
+            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+            .frame(height: Self.editorHeight)
+            HStack(spacing: 2) {
+                if !notes.text.isEmpty {
+                    Text("\(notes.text.count) characters").font(IslandType.caption).foregroundStyle(style.secondary)
+                }
                 Spacer()
-                Button("Copy") {
+                Button(copied ? "Copied" : "Copy") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(notes.text, forType: .string)
+                    copied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                 }
                 .disabled(notes.text.isEmpty)
-                Button("Clear") { notes.text = "" }.disabled(notes.text.isEmpty)
+                Button(confirmingClear ? "Clear all?" : "Clear") { clear() }
+                    .disabled(notes.text.isEmpty)
             }
-            .font(.system(size: 11, weight: .medium))
-            .buttonStyle(.plain)
-            .foregroundStyle(style.secondary)
+            .buttonStyle(TextActionStyle())
+            // The hover capsule's padding sits outside the content edge, so the words line up with the editor.
+            .padding(.trailing, -8)
+            .frame(height: IslandMetrics.footer)
         }
         .onAppear { DispatchQueue.main.async { focused = true } }
+    }
+
+    private func clear() {
+        clearReset?.cancel()
+        guard confirmingClear else {
+            confirmingClear = true
+            let reset = DispatchWorkItem { confirmingClear = false }
+            clearReset = reset
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: reset)
+            return
+        }
+        confirmingClear = false
+        notes.text = ""
     }
 }
 
@@ -916,49 +1163,67 @@ struct ShortcutsTab: View {
     @Environment(\.islandStyle) private var style
     @ObservedObject var shortcuts: ShortcutsModel
     @SwiftUI.FocusState private var searching: Bool
-    private let columns = [GridItem(.adaptive(minimum: 128), spacing: 6)]
+    private let columns = [GridItem(.adaptive(minimum: 128), spacing: IslandMetrics.listSpacing)]
+
+    /// Three rows of tiles (or the empty state in the same space).
+    static let gridHeight: CGFloat = 3 * IslandMetrics.listRow + 2 * IslandMetrics.listSpacing
+    static let contentHeight = IslandMetrics.field + 6 + gridHeight
 
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(style.tertiary)
-                TextField("Search shortcuts", text: $shortcuts.query)
-                    .textFieldStyle(.plain).font(.system(size: 12)).foregroundStyle(style.text)
-                    .focused($searching)
-                    .onSubmit { if let first = shortcuts.filtered.first { shortcuts.run(first) } }
-                Button { shortcuts.load(force: true) } label: {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .semibold)).foregroundStyle(style.secondary)
+                // Nothing to search until there are shortcuts; Reload stays available.
+                Group {
+                    Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(style.tertiary)
+                    TextField("Search shortcuts", text: $shortcuts.query)
+                        .textFieldStyle(.plain).font(IslandType.body).foregroundStyle(style.text)
+                        .focused($searching)
+                        .onSubmit { if let first = shortcuts.filtered.first { shortcuts.run(first) } }
                 }
-                .buttonStyle(.plain).help("Reload the list")
+                .disabled(shortcuts.names.isEmpty)
+                .opacity(shortcuts.names.isEmpty ? 0.5 : 1)
+                RowIconButton(symbol: "arrow.clockwise", help: "Reload the list") { shortcuts.load(force: true) }
+                    .padding(.trailing, -6)
             }
-            .padding(.horizontal, 10).frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(style.surface))
-            if shortcuts.names.isEmpty {
-                Text("No shortcuts yet. Make some in the Shortcuts app.").font(.system(size: 11)).foregroundStyle(style.tertiary)
-                    .frame(maxWidth: .infinity).frame(height: 70)
-            } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(columns: columns, spacing: 6) {
-                        ForEach(shortcuts.filtered, id: \.self) { name in
-                            Button { shortcuts.run(name) } label: {
-                                HStack(spacing: 6) {
-                                    if shortcuts.running == name { Spinner(color: style.accent).frame(width: 10, height: 10) }
-                                    else { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(Self.tint(name)) }
-                                    Text(name).font(.system(size: 11, weight: .medium)).foregroundStyle(style.text).lineLimit(1)
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(.horizontal, 9).frame(height: 26)
-                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(style.surface))
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PressScaleStyle())
+            .padding(.horizontal, 10).frame(height: IslandMetrics.field)
+            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+            Group {
+                if shortcuts.names.isEmpty && shortcuts.loading {
+                    IslandEmptyState(symbol: "bolt", loading: true, title: "Loading your shortcuts…")
+                } else if shortcuts.names.isEmpty {
+                    IslandEmptyState(symbol: "bolt", title: "No shortcuts yet.", actionTitle: "Open Shortcuts") {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Shortcuts.app"))
+                    }
+                } else if shortcuts.filtered.isEmpty {
+                    IslandEmptyState(symbol: "magnifyingglass", title: "No shortcuts match “\(shortcuts.query)”.")
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVGrid(columns: columns, spacing: IslandMetrics.listSpacing) {
+                            ForEach(shortcuts.filtered, id: \.self) { name in tile(name) }
                         }
                     }
                 }
-                .frame(height: 70)
             }
+            .frame(height: Self.gridHeight)
         }
         .onAppear { shortcuts.load(); DispatchQueue.main.async { searching = true } }
+    }
+
+    private func tile(_ name: String) -> some View {
+        Button { shortcuts.run(name) } label: {
+            HStack(spacing: 6) {
+                if shortcuts.running == name { Spinner(color: style.accent).frame(width: 10, height: 10) }
+                else { Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(Self.tint(name)) }
+                Text(name).font(IslandType.label).foregroundStyle(style.text).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10).frame(height: IslandMetrics.listRow)
+            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
     }
 
     /// A stable colour per shortcut, like the Shortcuts app's tiles.
@@ -974,21 +1239,35 @@ struct ClipboardTab: View {
     @Environment(\.islandStyle) private var style
     @ObservedObject var clipboard: ClipboardMonitor
 
+    /// The tab's content height for this many items (the island is sized from it).
+    static func contentHeight(items: Int) -> CGFloat {
+        items == 0 ? IslandEmptyState.height : IslandMetrics.listHeight(items: items) + IslandMetrics.listSpacing + IslandMetrics.footer
+    }
+
     var body: some View {
         if clipboard.items.isEmpty {
-            VStack(spacing: 4) {
-                Image(systemName: "doc.on.clipboard").font(.system(size: 20))
-                Text("Your last 20 copies appear here. Avoid copying secrets.").font(.system(size: 11, weight: .medium))
-            }
-            .foregroundStyle(style.secondary)
-            .frame(maxWidth: .infinity).frame(height: 104)
+            IslandEmptyState(symbol: "doc.on.clipboard", title: "Things you copy appear here.",
+                             detail: "Your last \(clipboard.limit) are kept. Passwords marked as secret are skipped.")
+                .frame(height: IslandEmptyState.height)
         } else {
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 4) {
-                    ForEach(clipboard.items) { item in ClipRow(item: item, clipboard: clipboard) }
+            VStack(spacing: IslandMetrics.listSpacing) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: IslandMetrics.listSpacing) {
+                        ForEach(clipboard.items) { item in ClipRow(item: item, clipboard: clipboard) }
+                    }
                 }
+                .frame(height: IslandMetrics.listHeight(items: clipboard.items.count))
+                HStack(spacing: 2) {
+                    Text("\(clipboard.recent.count) of \(clipboard.limit)").font(IslandType.caption).foregroundStyle(style.secondary)
+                    Spacer()
+                    Button("Clear") { clipboard.clear() }
+                        .buttonStyle(TextActionStyle())
+                        .disabled(clipboard.recent.isEmpty)
+                        .help("Clear the history. Pinned items stay.")
+                }
+                .padding(.trailing, -8)
+                .frame(height: IslandMetrics.footer)
             }
-            .frame(height: 118)
         }
     }
 }
@@ -1003,28 +1282,35 @@ struct ClipRow: View {
     var body: some View {
         HStack(spacing: 8) {
             ClipThumb(item: item).frame(width: 18, height: 18)
-            Text(item.preview).font(.system(size: 12)).foregroundStyle(style.text).lineLimit(1)
+            Text(item.preview).font(IslandType.body).foregroundStyle(style.text).lineLimit(1)
             Spacer(minLength: 6)
             if copied {
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.green)
             } else if hover {
-                if let action = smartAction {
-                    iconButton(action.symbol, help: action.help, action: action.run)
+                HStack(spacing: 0) {
+                    if let action = smartAction {
+                        RowIconButton(symbol: action.symbol, help: action.help, action: action.run)
+                    }
+                    RowIconButton(symbol: item.pinned ? "pin.slash.fill" : "pin.fill", help: item.pinned ? "Unpin" : "Pin: keep it, even after Clear") {
+                        clipboard.togglePin(item)
+                    }
+                    RowIconButton(symbol: "xmark", help: "Remove") { clipboard.remove(item) }
                 }
-                iconButton(item.pinned ? "pin.slash.fill" : "pin.fill", help: item.pinned ? "Unpin" : "Pin: keep it, even after Clear") {
-                    clipboard.togglePin(item)
-                }
-                iconButton("xmark", help: "Remove") { clipboard.remove(item) }
-            } else if item.pinned {
-                Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(style.accent)
+                .padding(.trailing, -6)
             } else {
-                Text(item.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                    .font(.system(size: 10)).foregroundStyle(style.tertiary)
+                // Where it came from, then when (or the pin).
+                if let icon = item.sourceIcon { Image(nsImage: icon).resizable().frame(width: 14, height: 14).opacity(0.8) }
+                if item.pinned {
+                    Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(style.accent)
+                } else {
+                    Text(item.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                        .font(IslandType.caption).foregroundStyle(style.secondary)
+                }
             }
-            if let icon = item.sourceIcon { Image(nsImage: icon).resizable().frame(width: 14, height: 14).opacity(0.8) }
         }
-        .padding(.horizontal, 10).frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(hover ? style.surfaceHover : style.surface))
+        .padding(.horizontal, 10).frame(height: IslandMetrics.listRow)
+        .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(hover ? style.surfaceHover : style.surface)
+            .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
         .contentShape(Rectangle())
         .onHover { hover = $0 }
         .onTapGesture {
@@ -1046,15 +1332,6 @@ struct ClipRow: View {
             return SmartAction(symbol: "envelope", help: "Write an email") { NSWorkspace.shared.open(url) }
         }
         return nil
-    }
-
-    private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(style.secondary)
-                .frame(width: 18, height: 18).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(help)
     }
 }
 
@@ -1182,19 +1459,38 @@ struct MusicPlayer: View {
     @ObservedObject var lyrics: LyricsModel
     var showLyrics: Bool
     @State private var scrub: Double?
+    @State private var scrubHover = false
+
+    /// The text column's height (taller than the 78 pt artwork), measured from the layout below; the
+    /// player is framed to it so the island, sized from it, always fits.
+    static func height(lyrics: Bool) -> CGFloat { 97 + (lyrics ? 37 : 0) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            ArtworkView(image: nowPlaying.artwork, icon: nowPlaying.appIcon, corner: 12)
+            artwork
                 .frame(width: 78, height: 78)
                 .onTapGesture { nowPlaying.openPlayerApp() }
             VStack(alignment: .leading, spacing: 3) {
-                Text(nowPlaying.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(style.text).lineLimit(1)
-                Text(nowPlaying.artist).font(.system(size: 12)).foregroundStyle(style.secondary).lineLimit(1)
+                Text(nowPlaying.title).font(IslandType.title).foregroundStyle(style.text).lineLimit(1)
+                Text(nowPlaying.artist).font(IslandType.body).foregroundStyle(style.secondary).lineLimit(1)
                 if showLyrics && !lyrics.lines.isEmpty { lyricLine.padding(.top, 3) }
                 progress.padding(.top, 6)
                 controls.padding(.top, 2)
             }
+        }
+        .frame(height: Self.height(lyrics: showLyrics && !lyrics.lines.isEmpty), alignment: .top)
+    }
+
+    /// The cover, or (without one) the player app's icon on a tile, so it doesn't read as a broken cover.
+    @ViewBuilder
+    private var artwork: some View {
+        if nowPlaying.artwork == nil, let icon = nowPlaying.appIcon {
+            ZStack {
+                RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
+                Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit).frame(width: 44, height: 44)
+            }
+        } else {
+            ArtworkView(image: nowPlaying.artwork, icon: nowPlaying.appIcon, corner: IslandMetrics.rowRadius)
         }
     }
 
@@ -1221,23 +1517,29 @@ struct MusicPlayer: View {
             let duration = max(nowPlaying.duration, 0.01)
             let elapsed = scrub ?? nowPlaying.currentElapsed(at: ctx.date)
             VStack(spacing: 3) {
+                // A 14 pt target around a 4 pt track (6 pt while hovered); it lays out as 4 pt.
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(style.track)
                         Capsule().fill(style.accent).frame(width: g.size.width * min(elapsed / duration, 1))
                     }
+                    .frame(height: scrubHover || scrub != nil ? 6 : 4)
+                    .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
+                    .onHover { scrubHover = $0 }
                     .gesture(DragGesture(minimumDistance: 0)
                         .onChanged { v in scrub = min(max(v.location.x / g.size.width, 0), 1) * duration }
                         .onEnded { _ in if let s = scrub { nowPlaying.seek(to: s) }; scrub = nil })
                 }
-                .frame(height: 4)
+                .frame(height: 14)
+                .padding(.vertical, -5)
+                .animation(Motion.press, value: scrubHover)
                 HStack {
                     Text(Format.clock(elapsed))
                     Spacer()
                     Text(nowPlaying.duration > 0 ? "-" + Format.clock(nowPlaying.duration - elapsed) : "")
                 }
-                .font(.system(size: 10).monospacedDigit())
+                .font(IslandType.caption)
                 .foregroundStyle(style.secondary)
             }
         }
@@ -1246,7 +1548,7 @@ struct MusicPlayer: View {
     private var controls: some View {
         HStack(spacing: 0) {
             // Shuffle and repeat sit at the edges, dimmed when off, like the Music app.
-            button("shuffle", size: 12, tint: nowPlaying.shuffleOn == true ? style.accent : style.secondary,
+            button("shuffle", size: 12, on: nowPlaying.shuffleOn == true,
                    help: nowPlaying.shuffleOn == true ? "Shuffle is on" : "Shuffle") { nowPlaying.toggleShuffle() }
             Spacer()
             HStack(spacing: 18) {
@@ -1262,16 +1564,21 @@ struct MusicPlayer: View {
             }
             Spacer()
             button(nowPlaying.repeatMode == .one ? "repeat.1" : "repeat", size: 12,
-                   tint: [.one, .all].contains(nowPlaying.repeatMode) ? style.accent : style.secondary,
+                   on: [.one, .all].contains(nowPlaying.repeatMode),
                    help: nowPlaying.repeatMode == .one ? "Repeating this song" : nowPlaying.repeatMode == .all ? "Repeating all" : "Repeat") {
                 nowPlaying.cycleRepeat()
             }
         }
     }
 
-    private func button(_ symbol: String, size: CGFloat, tint: Color? = nil, help: String, action: @escaping () -> Void) -> some View {
+    /// `on` is for shuffle and repeat: nil is a plain transport button; false is dimmed; true sits on an
+    /// accent capsule, which stays distinct even when the accent is white (Liquid Glass).
+    private func button(_ symbol: String, size: CGFloat, on: Bool? = nil, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: size)).foregroundStyle(tint ?? style.text).frame(width: 30, height: 26)
+            Image(systemName: symbol).font(.system(size: size))
+                .foregroundStyle(on == nil ? style.text : on == true ? style.accent : style.secondary)
+                .background(Capsule().fill(on == true ? style.accentFill : .clear).frame(width: 26, height: 22))
+                .frame(width: 30, height: 26)
                 .contentShape(Rectangle())
                 .contentTransition(.symbolEffect(.replace))
         }
@@ -1336,6 +1643,8 @@ struct ClockPanel: View {
     @ObservedObject private var settings = Settings.shared
     @Environment(\.islandStyle) private var style
     var focus: FocusState?
+    /// The 34 pt clock's line; the island is sized from it.
+    static let height: CGFloat = 40
     var body: some View {
         TimelineView(.periodic(from: .now, by: settings.clockSeconds ? 1 : 60)) { ctx in
             HStack(alignment: .firstTextBaseline) {
@@ -1351,6 +1660,7 @@ struct ClockPanel: View {
                 }
             }
         }
+        .frame(height: Self.height, alignment: .top)
     }
 }
 

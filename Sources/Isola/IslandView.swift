@@ -167,6 +167,9 @@ struct IslandView: View {
     @ObservedObject var lyrics: LyricsModel
     @ObservedObject var drives: DriveMonitor
     @ObservedObject var batteries: DeviceBatteries
+    // The Clipboard and To-do tabs grow with their lists.
+    @ObservedObject var clipboard: ClipboardMonitor
+    @ObservedObject var todos: TodoModel
     let geometry: NotchGeometry
 
     init(state: AppState, geometry: NotchGeometry) {
@@ -183,6 +186,8 @@ struct IslandView: View {
         lyrics = state.lyrics
         drives = state.drives
         batteries = state.batteries
+        clipboard = state.clipboard
+        todos = state.todos
         self.geometry = geometry
     }
 
@@ -230,29 +235,36 @@ struct IslandView: View {
         Swift.min(max, Swift.max(min, Swift.max(left, right) + 26))
     }
 
-    /// Height of the Home tab's content, worked out from the same layout the tab draws.
-    private var homeHeight: CGFloat {
-        var heights: [CGFloat] = settings.agentApprovals ? Array(repeating: 106, count: inbox.approvals.count) : []
+    /// Height of the Home tab's content, worked out from the same layout the tab draws. `width` is the
+    /// content width, which decides whether an approval's title wraps.
+    private func homeHeight(width: CGFloat) -> CGFloat {
+        let row = IslandMetrics.row
+        var heights: [CGFloat] = settings.agentApprovals
+            ? inbox.approvals.map { ApprovalCard.height(for: $0, width: width, design: settings.fontStyle.design) } : []
         for module in settings.homeOrder where settings.isOnHome(module) {
             switch module {
-            case .media: heights.append(showsMusic ? 92 + (showsLyrics ? 34 : 0) : 50)
-            case .upNext: if calendar.next != nil { heights.append(30) }
-            case .tasks: heights += Array(repeating: 30, count: min(inbox.tasks.count, 2))
-            case .timer: if timer.isActive { heights.append(30) }
-            case .quickActions: if !settings.quickActionItems.isEmpty { heights.append(30) }
-            case .drives: if !drives.drives.isEmpty { heights.append(30) }
-            case .batteries: if !batteries.devices.isEmpty { heights.append(30) }
-            case .downloads: if !downloads.recent.isEmpty { heights.append(30) }
-            case .agenda: if !calendar.today.isEmpty { heights.append(30) }
-            case .worldClock: if !settings.worldClocks.isEmpty { heights.append(30) }
-            case .macBattery: if ChargerMonitor.read() != nil { heights.append(30) }
-            case .systemStats: heights.append(30)
-            case .weather: heights.append(30)
-            case .todo: heights.append(30)
+            case .media: heights.append(showsMusic ? MusicPlayer.height(lyrics: showsLyrics) : ClockPanel.height)
+            case .upNext: if calendar.next != nil { heights.append(row) }
+            case .tasks: heights += Array(repeating: row, count: min(inbox.tasks.count, 2))
+            case .timer: if timer.isActive { heights.append(row) }
+            case .quickActions: if !settings.quickActionItems.isEmpty { heights.append(row) }
+            case .drives: if !drives.drives.isEmpty { heights.append(row) }
+            case .batteries: if !batteries.devices.isEmpty { heights.append(row) }
+            case .downloads: if !downloads.recent.isEmpty { heights.append(row) }
+            case .agenda: if !calendar.today.isEmpty { heights.append(row) }
+            case .worldClock: if !settings.worldClocks.isEmpty { heights.append(row) }
+            case .macBattery: if ChargerMonitor.read() != nil { heights.append(row) }
+            case .systemStats: heights.append(row)
+            case .weather: heights.append(row)
+            case .todo: heights.append(row)
             }
         }
-        if heights.isEmpty { heights = [30] } // the "Home is empty" hint
-        return heights.reduce(0, +) + CGFloat(heights.count - 1) * 8 + 20
+        if heights.isEmpty {
+            // The "Home is empty" state when every row is off; otherwise a row's worth of space.
+            let allOff = settings.homeOrder.allSatisfy { !settings.isOnHome($0) }
+            heights = [allOff ? IslandEmptyState.height : row]
+        }
+        return heights.reduce(0, +) + CGFloat(heights.count - 1) * IslandMetrics.homeSpacing
     }
 
     private func size(for mode: IslandMode) -> CGSize {
@@ -292,23 +304,29 @@ struct IslandView: View {
             }
             return CGSize(width: n.width + 2 * wing, height: n.height)
         case .expanded(let tab):
-            let body: CGFloat = switch tab {
-            case .home: homeHeight
-            case .timer: 106
-            case .shelf: 110
-            case .clipboard: 132
-            case .notes: 128
-            case .todo: 132
-            case .shortcuts: 128
-            case .mirror: 158
-            }
             // Wide enough for every tab to fit left of the camera.
             let count = CGFloat(IslandTab.enabled(settings).count)
-            let tabsWidth = count * 26 + (count - 1) * 2
+            let tabsWidth = count * IslandMetrics.tabButton.width + (count - 1) * 2
             let base = max(n.width + 270, 480, n.width + 2 * (tabsWidth + 32))
+            let width = (base * settings.islandSize.widthScale).rounded()
+            let floating = settings.expandedStyle == .floating
+            // Content inset: Attached adds the 14 pt top corner to the visible 12 pt inset (see ExpandedView).
+            let contentWidth = width - 2 * (floating ? IslandMetrics.inset : 14 + IslandMetrics.inset)
+            let content: CGFloat = switch tab {
+            case .home: homeHeight(width: contentWidth)
+            case .timer: TimerTab.contentHeight
+            case .shelf: ShelfTab.trayHeight
+            case .clipboard: ClipboardTab.contentHeight(items: clipboard.items.count)
+            case .notes: NotesTab.contentHeight
+            case .todo: TodoTab.contentHeight(items: todos.list.items.count)
+            case .shortcuts: ShortcutsTab.contentHeight
+            case .mirror: MirrorTab.height
+            }
+            // The same space under the tab row and above the bottom edge on every tab.
+            let body = IslandMetrics.belowTabs + content + IslandMetrics.contentBottom
             // Floating: the notch, a gap, then a card with its own tab row.
-            let extra = settings.expandedStyle == .floating ? ExpandedStyle.gap + ExpandedStyle.cardTopRow : 0
-            return CGSize(width: (base * settings.islandSize.widthScale).rounded(), height: n.height + body + extra)
+            let extra = floating ? ExpandedStyle.gap + ExpandedStyle.cardTopRow : 0
+            return CGSize(width: width, height: n.height + body + extra)
         }
     }
 
@@ -318,7 +336,7 @@ struct IslandView: View {
         let expanded = mode.isExpanded
         let visible = geometry.hasNotch || mode != .idle
         let floating = expanded && settings.expandedStyle == .floating
-        let shape = IslandShape(topRadius: expanded ? 14 : 6, bottomRadius: expanded ? 30 : min(14, notch.height * 0.45),
+        let shape = IslandShape(topRadius: expanded ? 14 : 6, bottomRadius: expanded ? IslandMetrics.islandRadius : min(14, notch.height * 0.45),
                                 notch: notch, split: floating ? 1 : 0)
         // Collapsed on a notched Mac the island stays black to blend with the camera housing; it takes on
         // the theme as it opens. A notchless pill uses the theme all the time.

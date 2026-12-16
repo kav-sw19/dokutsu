@@ -90,37 +90,31 @@ struct MirrorTab: View {
     @Environment(\.islandStyle) private var style
     @ObservedObject var mirror: CameraMirror
 
+    static let height: CGFloat = 150
+
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(style.surface)
+            RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous).fill(style.surface)
             switch mirror.status {
             case .running, .starting:
                 CameraPreview(session: mirror.session)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
                     .opacity(mirror.status == .running ? 1 : 0)
                     .animation(.easeOut(duration: 0.25), value: mirror.status)
                 if mirror.status == .starting { Spinner(color: style.accent).frame(width: 16, height: 16) }
             case .denied:
-                message("Camera access is off", button: "Open Privacy Settings") { CameraMirror.openPrivacySettings() }
+                IslandEmptyState(symbol: "video.slash", title: "Camera access is off", actionTitle: "Open Privacy Settings") {
+                    CameraMirror.openPrivacySettings()
+                }
             case .noCamera:
-                message("No camera found", button: nil) {}
+                IslandEmptyState(symbol: "video.slash", title: "No camera found")
             case .idle:
-                EmptyView()
+                // Between closing and the next start: the same spinner as while starting, not an empty box.
+                Spinner(color: style.accent).frame(width: 16, height: 16)
             }
         }
-        .frame(height: 150)
+        .frame(height: Self.height)
         .onAppear { mirror.start() }
         .onDisappear { mirror.stop() }
-    }
-
-    private func message(_ text: String, button: String?, action: @escaping () -> Void) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: "video.slash.fill").font(.system(size: 20)).foregroundStyle(style.tertiary)
-            Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(style.secondary)
-            if let button {
-                Button(button, action: action).buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(style.accent)
-            }
-        }
     }
 }

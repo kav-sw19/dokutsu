@@ -274,6 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "approve": if let r = state.inbox.approvals.first { state.inbox.answer(r, allow: true) }
         case "deny": if let r = state.inbox.approvals.first { state.inbox.answer(r, allow: false) }
         case "awake": state.quick.keepAwake(for: 3600)
+        case "awake-forever": state.quick.keepAwake(for: nil)
         case "awake-off": state.quick.stopAwake()
         case "mic": state.quick.toggleMic(); NSLog("Isola mic muted=%d", state.quick.micMuted ? 1 : 0)
         case let c where c.hasPrefix("color:"):

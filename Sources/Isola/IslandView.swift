@@ -42,6 +42,8 @@ enum Live: Equatable {
     case meeting(UpcomingEvent)
     case music
     case privacy
+    /// Keep Awake is on: a small cup so you can tell without opening the island.
+    case awake
 
     var key: String {
         switch self {
@@ -53,6 +55,7 @@ enum Live: Equatable {
         case .meeting: "meeting"
         case .music: "music"
         case .privacy: "privacy"
+        case .awake: "awake"
         }
     }
 }
@@ -193,6 +196,7 @@ struct IslandView: View {
     @ObservedObject var calendar: CalendarMonitor
     @ObservedObject var inbox: TaskInbox
     @ObservedObject var privacy: PrivacyMonitor
+    @ObservedObject var quick: QuickActions
     @ObservedObject var downloads: DownloadsMonitor
     @ObservedObject var stopwatch: StopwatchModel
     @ObservedObject var lyrics: LyricsModel
@@ -217,6 +221,7 @@ struct IslandView: View {
         calendar = state.calendar
         inbox = state.inbox
         privacy = state.privacy
+        quick = state.quick
         downloads = state.downloads
         stopwatch = state.stopwatch
         lyrics = state.lyrics
@@ -259,6 +264,7 @@ struct IslandView: View {
         if let next = calendar.next, next.isImminent() { return .meeting(next) }
         if showsMusic { return .music }
         if settings.privacyDots, privacy.micInUse || privacy.cameraInUse { return .privacy }
+        if quick.isAwake { return .awake }
         return nil
     }
 
@@ -340,6 +346,7 @@ struct IslandView: View {
                 // The buttons take 118; who is asking fills what's left of the right wing.
                 fit(left: Wing.lead + text(request.title, 12, .medium), right: 118, min: 190, max: 230)
             case .privacy: 24
+            case .awake: quick.awakeUntil == .distantFuture ? 30 : fit(left: Wing.lead, right: text("59m", 12, .semibold), min: 56)
             }
             return CGSize(width: n.width + 2 * wing, height: n.height)
         case .hud(let a):
@@ -752,6 +759,17 @@ struct IslandView: View {
             }
         case .privacy:
             wings(size) { EmptyView() } right: { PrivacyDots(mic: privacy.micInUse, camera: privacy.cameraInUse) }
+        case .awake:
+            wings(size) {
+                symbol("cup.and.saucer.fill", style.accent)
+                    .help("Keep Awake is on: your Mac won't go to sleep")
+            } right: {
+                if let until = quick.awakeUntil, until != .distantFuture {
+                    TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                        value(QuickActions.shortRemaining(until, now: ctx.date), color: style.secondary)
+                    }
+                }
+            }
         }
     }
 

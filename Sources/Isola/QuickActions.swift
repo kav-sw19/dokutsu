@@ -24,6 +24,12 @@ final class QuickActions: ObservableObject {
 
     // MARK: Keep Awake
 
+    /// "47m", "1h 20m": time left on a timed Keep Awake session.
+    static func shortRemaining(_ until: Date, now: Date = Date()) -> String {
+        let minutes = max(1, Int((until.timeIntervalSince(now) / 60).rounded(.up)))
+        return minutes < 60 ? "\(minutes)m" : minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m"
+    }
+
     /// Where Keep Awake is remembered across quits, restarts and updates: the end time in seconds since
     /// 1970, or 0 for "until I turn it off". Absent when it's off.
     private static let savedKey = "keepAwakeUntil"

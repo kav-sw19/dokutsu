@@ -20,7 +20,7 @@ Settings has seven sections, each described in the sidebar: **Start**, **Look**,
 | **Mirror** | Your camera, mirrored, to check how you look before a call. The camera runs only while this tab is open. Turn it on in Settings → Tabs. |
 
 **Quick actions** on Home:
-- **Keep Awake**: click to keep the Mac awake until you turn it off, or right-click for 15 minutes to 4 hours. It survives quitting, restarts and updates (a timed one resumes with the time left), and **Settings → Behaviour → Keep the Mac awake from launch** turns it on whenever Isola starts.
+- **Stay awake**: stops your Mac going to sleep. Click to turn it on until you turn it off, or use the ▾ for 15 minutes to 4 hours. While it's on, the button reads **Awake** (with the time left) and a cup shows on the closed island. It survives quitting, restarts and updates (a timed one resumes with the time left), and **Settings → Behaviour → Keep the Mac awake from launch** turns it on whenever Isola starts.
 - **Mic**: mutes the microphone itself, so apps using that input go quiet on supported devices.
 - **Colour**: the system eyedropper, which copies the hex value.
 - **Output**: switch between speakers, AirPods and monitors.

@@ -476,16 +476,7 @@ struct QuickActionsRow: View {
     private func action(_ item: QuickActionItem) -> some View {
         switch item {
         case .keepAwake:
-            chip(quick.isAwake ? "cup.and.saucer.fill" : "cup.and.saucer", awakeLabel, kind: quick.isAwake ? .accent : .neutral) { quick.toggleAwake() }
-                .contextMenu {
-                    Button("Keep awake for 15 minutes") { quick.keepAwake(for: 15 * 60) }
-                    Button("Keep awake for 1 hour") { quick.keepAwake(for: 3600) }
-                    Button("Keep awake for 2 hours") { quick.keepAwake(for: 7200) }
-                    Button("Keep awake for 4 hours") { quick.keepAwake(for: 4 * 3600) }
-                    Button("Until I turn it off") { quick.keepAwake(for: nil) }
-                    if quick.isAwake { Divider(); Button("Turn off") { quick.stopAwake() } }
-                }
-                .help("Keep the Mac awake. Right-click for a duration.")
+            KeepAwakeChip(quick: quick)
         case .mic:
             chip(quick.micMuted ? "mic.slash.fill" : "mic.fill", quick.micMuted ? "Muted" : "Mic", kind: quick.micMuted ? .danger : .neutral) { quick.toggleMic() }
                 .help("Mute the microphone in every app")
@@ -519,12 +510,6 @@ struct QuickActionsRow: View {
         }
     }
 
-    private var awakeLabel: String {
-        guard let until = quick.awakeUntil else { return "Awake" }
-        if until == .distantFuture { return "On" }
-        return until.formatted(date: .omitted, time: .shortened)
-    }
-
     private var outputName: String { quick.outputs.first { $0.id == quick.currentOutput }?.name ?? "Output" }
 
     private var shortOutputName: String {
@@ -534,6 +519,59 @@ struct QuickActionsRow: View {
     private func chip(_ symbol: String, _ label: String, kind: CapsuleKind = .neutral, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(label, systemImage: symbol) }
             .buttonStyle(CapsuleButtonStyle(kind: kind))
+    }
+}
+
+/// Keep Awake: says what it does ("Stay awake"), shows that it's on and for how long, and offers the
+/// durations behind a visible ▾ rather than a hidden right-click.
+struct KeepAwakeChip: View {
+    @Environment(\.islandStyle) private var style
+    @ObservedObject var quick: QuickActions
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Button { quick.toggleAwake() } label: {
+                TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                    Label(label(at: ctx.date), systemImage: quick.isAwake ? "cup.and.saucer.fill" : "cup.and.saucer")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .buttonStyle(.plain)
+            .help(quick.isAwake
+                  ? "Your Mac won't go to sleep while this is on. Click to let it sleep again."
+                  : "Stops your Mac going to sleep while it's on. Click to turn it on until you turn it off, or pick a time with ▾.")
+            Menu {
+                Section("Keep the Mac awake") {
+                    Button("For 15 minutes") { quick.keepAwake(for: 15 * 60) }
+                    Button("For 1 hour") { quick.keepAwake(for: 3600) }
+                    Button("For 2 hours") { quick.keepAwake(for: 7200) }
+                    Button("For 4 hours") { quick.keepAwake(for: 4 * 3600) }
+                    Button("Until I turn it off") { quick.keepAwake(for: nil) }
+                }
+                if quick.isAwake { Divider(); Button("Turn off") { quick.stopAwake() } }
+            } label: {
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                    .frame(width: 14, height: IslandMetrics.control).contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            .help("Keep awake for a set time")
+        }
+        .modifier(CapsuleChrome(kind: quick.isAwake ? .accent : .neutral))
+        .animation(Motion.fade, value: quick.isAwake)
+    }
+
+    private func label(at now: Date) -> String {
+        guard let until = quick.awakeUntil else { return "Stay awake" }
+        if until == .distantFuture { return "Awake" }
+        return "Awake · " + QuickActions.shortRemaining(until, now: now)
+    }
+}
+
+/// The capsule look of `CapsuleLabel`, for controls that hold more than one button.
+struct CapsuleChrome: ViewModifier {
+    var kind: CapsuleKind
+    func body(content: Content) -> some View {
+        CapsuleLabel(kind: kind) { content }
     }
 }
 

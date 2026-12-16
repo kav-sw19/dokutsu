@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import NotchCore
 
 /// The built-in keyboard's backlight, through CoreBrightness's KeyboardBrightnessClient (what Control Centre
 /// uses). Changes arrive as notifications, so nothing is polled. Every call is looked up at run time: if Apple
@@ -6,12 +7,14 @@ import Foundation
 final class KeyboardBacklight {
     static let shared = KeyboardBacklight()
 
-    /// The slider value changed (Control Centre, backlight keys, or us), 0...1.
+    /// The user changed the level via Control Centre or a key handled by macOS.
     var onChange: ((Float) -> Void)?
 
     private let client: NSObject?
     private let keyboard: UInt64?
     private var registered = false
+    private var keyMonitor: Any?
+    private var filter = KeyboardBacklightFilter(initialLevel: nil)
     /// Ignore the echo of our own change from the keys.
     private var ownChangeUntil = Date.distantPast
     private var lastOn: Float = 0.5
@@ -57,18 +60,39 @@ final class KeyboardBacklight {
         return set(target) ? target : nil
     }
 
+    /// A notification can arrive just after mouse-up. Check only the window under the pointer,
+    /// and only during a click/drag: typing, idle fades and clicks in other apps don't qualify.
+    private static func adjustingSlider() -> Bool {
+        guard NSEvent.pressedMouseButtons & 1 != 0 ||
+                CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseUp) < 0.25 else { return false }
+        let number = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
+        guard number > 0,
+              let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(number)) as? [[String: Any]],
+              let pid = windows.first?[kCGWindowOwnerPID as String] as? pid_t else { return false }
+        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.controlcenter"
+    }
+
     /// Starts listening for changes. Once registered it stays registered (the client can't be told to stop
     /// for one key only), and `onChange` decides whether to show anything.
     func start() {
         let sel = NSSelectorFromString("registerNotificationForKeys:keyboardID:block:")
         guard !registered, let client, let keyboard, client.responds(to: sel) else { return }
         registered = true
+        filter = KeyboardBacklightFilter(initialLevel: level)
+        // Only system buttons, never typed keys. Intercepted presses don't reach this monitor.
+        keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .systemDefined) { [weak self] event in
+            guard event.subtype.rawValue == 8, let key = MediaKeyEvent.parse(data1: event.data1) else { return }
+            self?.filter.observe(key, at: event.timestamp)
+        }
         let register = unsafeBitCast(client.method(for: sel), to: Register.self)
         register(client, sel, ["KeyboardBacklightBrightness"] as NSArray, keyboard) { [weak self] key, value in
             guard let self, (key as? String) == "KeyboardBacklightBrightness", let n = value as? NSNumber else { return }
             DispatchQueue.main.async {
-                guard Date() > self.ownChangeUntil else { return }
-                self.onChange?(n.floatValue)
+                let level = n.floatValue
+                guard self.filter.shouldShow(level, at: ProcessInfo.processInfo.systemUptime,
+                                             sliderInUse: Self.adjustingSlider()),
+                      Date() > self.ownChangeUntil else { return }
+                self.onChange?(level)
             }
         }
     }

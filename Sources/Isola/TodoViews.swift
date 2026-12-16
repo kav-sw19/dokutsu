@@ -17,6 +17,7 @@ final class TodoModel: ObservableObject {
     func remove(_ item: TodoItem) { change { $0.remove(item.id); return true } }
     func clearFinished() { change { $0.clearFinished(); return true } }
 
+    @discardableResult
     private func change(_ body: (inout TodoList) -> Bool) -> Bool {
         var copy = list
         guard body(&copy) else { return false }

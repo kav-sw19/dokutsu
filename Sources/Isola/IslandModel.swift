@@ -149,10 +149,17 @@ enum IslandTab: String, CaseIterable, Hashable {
 final class IslandModel: ObservableObject {
     @Published private(set) var activity: Activity?
     @Published var hovering = false
-    @Published var expanded = false
+    @Published var expanded = false {
+        // Any close (Esc, the shortcut, full screen) also ends a pin, so it's never pinned but closed.
+        didSet { if !expanded && userPinned { userPinned = false } }
+    }
     @Published var tab: IslandTab = .home
     /// Held open or closed by the Settings preview: moving the pointer away doesn't close it.
     @Published var pinned = false
+    /// The pin button in the open island: stays open, with tabs still switchable, until unpinned or closed.
+    @Published var userPinned = false
+    /// Moving the pointer away or clicking elsewhere leaves the island open.
+    var heldOpen: Bool { pinned || userPinned }
     @Published var dropTargeted = false
     /// True while an app is full screen on the island's display (and quiet mode is on).
     @Published var quiet = false

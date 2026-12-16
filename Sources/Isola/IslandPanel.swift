@@ -55,7 +55,7 @@ final class IslandPanelController {
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("Isola: panel resigned key; front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?") key=\(NSApp.keyWindow?.title ?? "none")") }
-            guard let self, !self.model.hovering, self.model.expanded, !self.model.pinned else { return }
+            guard let self, !self.model.hovering, self.model.expanded, !self.model.heldOpen else { return }
             self.model.expanded = false
             self.model.tab = .home
         }
@@ -208,7 +208,7 @@ final class IslandPanelController {
             model.resumeHide()
             let work = DispatchWorkItem { [weak self] in
                 // Typing in Notes: stay open until the island loses focus or Esc is pressed.
-                guard let self, !self.model.hovering, !self.panel.isKeyWindow, !self.model.pinned else { return }
+                guard let self, !self.model.hovering, !self.panel.isKeyWindow, !self.model.heldOpen else { return }
                 self.model.expanded = false
                 self.model.tab = .home
             }

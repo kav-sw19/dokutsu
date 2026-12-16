@@ -83,8 +83,20 @@ struct ExpandedView: View {
                 }
                 if settings.privacyDots { PrivacyDots(mic: privacy.micInUse, camera: privacy.cameraInUse).padding(.trailing, 6) }
                 Button {
-                    model.expanded = false
-                    model.tab = .home
+                    withAnimation(.easeOut(duration: 0.15)) { model.userPinned.toggle() }
+                } label: {
+                    Image(systemName: model.userPinned ? "pin.fill" : "pin").font(.system(size: 11.5, weight: .medium))
+                        .rotationEffect(.degrees(model.userPinned ? 0 : 45))
+                        .foregroundStyle(model.userPinned ? style.accent : style.tertiary)
+                        .frame(width: IslandMetrics.tabButton.width, height: IslandMetrics.tabButton.height)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScaleStyle())
+                .help(model.userPinned ? "Unpin: close when the pointer leaves" : "Pin: keep the island open")
+                .accessibilityLabel(model.userPinned ? "Unpin the island" : "Pin the island open")
+                Button {
+                    // A pinned island stays open; Settings' preview takes over from there.
+                    if !model.userPinned { model.expanded = false; model.tab = .home }
                     state.openSettings()
                 } label: {
                     Image(systemName: "gearshape").font(.system(size: 12, weight: .medium))

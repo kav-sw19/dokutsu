@@ -23,6 +23,8 @@ final class IslandPreview: ObservableObject {
         guard active, let model else { active = false; return }
         active = false
         model.pinned = false
+        // Your own pin outlasts Settings.
+        guard !model.userPinned else { return }
         model.expanded = false
         model.tab = .home
     }
@@ -31,7 +33,7 @@ final class IslandPreview: ObservableObject {
     func pause() {
         guard active, let model else { return }
         model.pinned = false
-        if model.expanded && !model.hovering { model.expanded = false; model.tab = .home }
+        if model.expanded && !model.hovering && !model.userPinned { model.expanded = false; model.tab = .home }
     }
 
     /// Settings is in front again.

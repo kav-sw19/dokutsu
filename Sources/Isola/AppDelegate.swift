@@ -247,6 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch command {
         case "expand": model.expanded = true
         case "collapse": model.expanded = false; model.tab = .home
+        case "pin": model.userPinned.toggle()
         case let c where c.hasPrefix("tab:"):
             if let tab = IslandTab(rawValue: String(c.dropFirst(4))) { model.tab = tab; model.expanded = true }
         case let c where c.hasPrefix("timer:"): state.timer.start(TimeInterval(c.dropFirst(6)) ?? 300)

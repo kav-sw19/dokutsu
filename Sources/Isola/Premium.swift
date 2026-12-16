@@ -206,7 +206,8 @@ struct RiseIn: ViewModifier {
             .opacity(shown || reduce ? 1 : 0)
             .offset(y: shown || reduce ? 0 : 8)
             .onAppear {
-                guard !reduce else { return }
+                // Turning reduced motion off later must not hide rows that are already on screen.
+                guard !reduce else { shown = true; return }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.86).delay(0.05 + Double(index) * 0.03)) { shown = true }
             }
     }

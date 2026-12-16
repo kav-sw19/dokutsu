@@ -33,7 +33,7 @@ Notch apps such as NotchNook, Alcove, DynamicLake and Canopy are good, but they 
 **What makes it different:**
 - **Claude Code in your notch.** Approve or deny an agent’s request from the island, then jump straight to its terminal tab in Terminal, iTerm2, Ghostty or tmux.
 - **`notchctl` for your scripts.** Show a running build or task, and a message when it’s done, from any shell script.
-- **Picture themes.** Six illustrated scenes (cherry blossom, sea otter, aurora, koi, neon night and autumn fox), nine colour themes, or your own.
+- **[26 built-in looks](docs/images/themes.webp).** Choose from 12 illustrated scenes and 14 colour and glass themes, or make your own.
 - **One-click mic mute for every app.** It mutes your Mac’s microphone, not one meeting app.
 - **Quiet by default.** Full-screen apps and films aren’t interrupted, and the volume, brightness and keyboard backlight pop-ups only show for changes you make, not ones macOS makes in the background.
 
@@ -78,7 +78,7 @@ brew install --cask kav-sw19/tap/isola
 | **System status** | See volume, brightness, keyboard backlight, AirPods, charging, drives, network, VPN and Focus changes. Add battery, CPU and memory to Home. Quiet mode cuts interruptions in full screen. |
 | **Developer tools** | Follow builds with [notchctl](docs/Guide.md#notchctl) and review [Claude Code requests](docs/Guide.md#claude-code). One click jumps to the exact terminal tab, in Terminal, iTerm2, Ghostty or tmux, and Stop interrupts the agent. |
 
-**Keep only what you use.** Press **⌃⌥N** to open the island from anywhere. Settings keeps the island open as you change it, so you see each change live. Reorder Home, choose an attached or floating island, and try one of nine themes or six picture scenes (cherry blossom, a sea otter, aurora, koi, neon night and an autumn fox), or make your own. Adjust size, font, hover delay and motion. [Explore all controls →](docs/Guide.md#make-it-yours)
+**Keep only what you use.** Press **⌃⌥N** to open the island from anywhere. Click the **pin** beside the cog to keep it open while you work or switch tabs. In Settings you can preview themes, reorder Home, choose an attached or floating island and adjust size, font, hover delay and motion. [Explore all controls →](docs/Guide.md#make-it-yours)
 
 ## Permissions & privacy
 

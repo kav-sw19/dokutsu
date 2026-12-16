@@ -114,6 +114,8 @@ final class Settings: ObservableObject {
     @Published var temperatureUnit: TemperatureUnit { didSet { save("temperatureUnit", temperatureUnit.rawValue) } }
     /// The Mirror tab (camera). Not part of the presets: it asks for the camera, so you choose it.
     @Published var mirrorEnabled: Bool { didSet { save("mirrorEnabled", mirrorEnabled) } }
+    /// Keep Awake turns on every time Isola starts (like Caffeine's "activate at launch").
+    @Published var keepAwakeOnLaunch: Bool { didSet { save("keepAwakeOnLaunch", keepAwakeOnLaunch) } }
     /// Settings holds the real island open so changes show on the notch as you make them.
     @Published var keepIslandOpenInSettings: Bool { didSet { save("keepIslandOpenInSettings", keepIslandOpenInSettings) } }
     @Published var homeOrder: [HomeModule] { didSet { save("homeOrder", homeOrder.map(\.rawValue)) } }
@@ -220,6 +222,7 @@ final class Settings: ObservableObject {
         clockSeconds = defaults.bool(forKey: "clockSeconds")
         haptics = defaults.bool(forKey: "haptics")
         keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
+        keepAwakeOnLaunch = defaults.bool(forKey: "keepAwakeOnLaunch")
         mirrorEnabled = defaults.bool(forKey: "mirrorEnabled")
         homeShowWeather = defaults.bool(forKey: "homeShowWeather")
         todoEnabled = defaults.bool(forKey: "todoEnabled")

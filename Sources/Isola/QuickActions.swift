@@ -24,19 +24,45 @@ final class QuickActions: ObservableObject {
 
     // MARK: Keep Awake
 
+    /// Where Keep Awake is remembered across quits, restarts and updates: the end time in seconds since
+    /// 1970, or 0 for "until I turn it off". Absent when it's off.
+    private static let savedKey = "keepAwakeUntil"
+
     /// Keeps the display and Mac awake for `duration` seconds, or until turned off when nil.
     func keepAwake(for duration: TimeInterval?) {
-        stopAwake()
+        releaseAssertion()
         let reason = "Isola Keep Awake" as CFString
         guard IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleDisplaySleep as CFString,
                                           IOPMAssertionLevel(kIOPMAssertionLevelOn), reason, &assertion) == kIOReturnSuccess else { return }
         awakeUntil = duration.map { Date().addingTimeInterval($0) } ?? .distantFuture
+        UserDefaults.standard.set(duration == nil ? 0 : awakeUntil!.timeIntervalSince1970, forKey: Self.savedKey)
         if let duration {
             endTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in self?.stopAwake() }
         }
     }
 
+    /// Turned off by you (or a timed session ended): forget it, so it doesn't come back at the next launch.
     func stopAwake() {
+        releaseAssertion()
+        UserDefaults.standard.removeObject(forKey: Self.savedKey)
+    }
+
+    /// Isola is quitting (or updating): let go of the assertion but remember the session.
+    func suspendAwakeForQuit() { releaseAssertion() }
+
+    /// At launch: pick up a session that was running when Isola last quit (a timed one with its time left),
+    /// or start one if "Keep the Mac awake from launch" is on.
+    func restoreAwake(alwaysOnLaunch: Bool) {
+        if let saved = UserDefaults.standard.object(forKey: Self.savedKey) as? Double {
+            if saved == 0 { keepAwake(for: nil); return }
+            let left = saved - Date().timeIntervalSince1970
+            if left > 5 { keepAwake(for: left); return }
+            UserDefaults.standard.removeObject(forKey: Self.savedKey)
+        }
+        if alwaysOnLaunch { keepAwake(for: nil) }
+    }
+
+    private func releaseAssertion() {
         endTimer?.invalidate()
         endTimer = nil
         if assertion != 0 { IOPMAssertionRelease(assertion); assertion = 0 }

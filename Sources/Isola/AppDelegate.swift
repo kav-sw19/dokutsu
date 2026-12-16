@@ -223,13 +223,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.privacy.start()
         state.inbox.start()
 
+        state.quick.restoreAwake(alwaysOnLaunch: settings.keepAwakeOnLaunch)
+
         // First launch: Settings opens on Start with a welcome card, which also asks for Accessibility.
         if !UserDefaults.standard.bool(forKey: "welcomeSeen") { settingsWindow.show(pane: .start) }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         state.nowPlaying.stop()
-        state.quick.stopAwake()
+        state.quick.suspendAwakeForQuit() // remembered, so it comes back after a restart or update
         brightness.stop()
     }
 

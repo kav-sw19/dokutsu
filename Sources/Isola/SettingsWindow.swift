@@ -468,6 +468,10 @@ struct BehaviourPane: View {
                     Text("Stay quiet while an app is full screen")
                     Text("Still shows volume, timers and Claude Code approvals.")
                 }
+                Toggle(isOn: $settings.keepAwakeOnLaunch) {
+                    Text("Keep the Mac awake from launch")
+                    Text("Turns on Keep Awake whenever Isola starts. A session that's on when Isola quits or updates comes back by itself either way.")
+                }
                 Toggle("Trackpad haptics on island buttons", isOn: $settings.haptics)
             }
             Section("Screen and privacy") {

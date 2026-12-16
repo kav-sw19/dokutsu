@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4"><img src="docs/images/isola.webp" width="100%" alt="Isola — your Mac’s notch, put to work. Preview of the music player, Pomodoro timer, file Shelf, clipboard and Home controls."></a>
+<a href="https://github.com/kav-sw19/isola/releases/download/v0.7.1/Isola.mp4"><img src="docs/images/isola.webp" width="100%" alt="Isola’s music player cycling through picture themes. Watch the 60-second Mac demo."></a>
 
 # Isola
 
@@ -8,7 +8,7 @@
 
 Control music, join your next call and move files between apps without leaving the window you’re working in.
 
-[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ 52-second trailer · MP4**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)
+[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ 60s demo**](https://github.com/kav-sw19/isola/releases/download/v0.7.1/Isola.mp4)　 · 　[**30s vertical**](https://github.com/kav-sw19/isola/releases/download/v0.7.1/Isola-vertical.mp4)　 · 　[**User guide**](docs/Guide.md)
 
 macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · 　No account or subscription
 

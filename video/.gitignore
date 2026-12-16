@@ -1,0 +1,7 @@
+node_modules/
+public/*
+!public/icon.png
+.venv/
+__pycache__/
+out/
+.remotion/

@@ -130,13 +130,45 @@ final class IslandModel: ObservableObject {
     var islandVisible = false
 
     private var hideWork: DispatchWorkItem?
+    private var hideDeadline: Date?
+    /// Time left on the pop-up while the pointer rests on it.
+    private var pausedRemaining: TimeInterval?
 
     func show(_ activity: Activity, duration: TimeInterval = 1.6) {
         if quiet && !activity.allowedWhenQuiet { return }
         self.activity = activity
+        if pausedRemaining != nil {
+            // The pointer is on the island: the new pop-up waits too.
+            hideWork?.cancel()
+            pausedRemaining = duration
+        } else {
+            scheduleHide(after: duration)
+        }
+    }
+
+    /// The pointer is on a pop-up it can act on (Eject, a screenshot): keep it up.
+    func pauseHide() {
+        guard activity != nil, pausedRemaining == nil, let deadline = hideDeadline else { return }
         hideWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.activity = nil }
+        pausedRemaining = max(0, deadline.timeIntervalSinceNow)
+    }
+
+    /// The pointer left: finish the pop-up's time, with at least a moment to read it.
+    func resumeHide() {
+        guard let remaining = pausedRemaining else { return }
+        pausedRemaining = nil
+        guard activity != nil else { return }
+        scheduleHide(after: max(remaining, 1.2))
+    }
+
+    private func scheduleHide(after duration: TimeInterval) {
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.activity = nil
+            self?.hideDeadline = nil
+        }
         hideWork = work
+        hideDeadline = Date().addingTimeInterval(duration)
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
     }
 }

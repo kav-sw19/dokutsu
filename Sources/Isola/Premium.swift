@@ -44,14 +44,12 @@ struct Grain: View {
     @Environment(\.islandStyle) private var style
     private static let tile: NSImage = {
         let side = 96
-        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 2,
-                                   hasAlpha: true, isPlanar: false, colorSpaceName: .calibratedWhite, bytesPerRow: side * 2, bitsPerPixel: 16)!
-        var generator = SystemRandomNumberGenerator()
-        for y in 0..<side { for x in 0..<side {
-            let v = CGFloat(UInt8.random(in: 0...255, using: &generator)) / 255
-            rep.setColor(NSColor(white: v, alpha: 1), atX: x, y: y)
-        } }
         let image = NSImage(size: NSSize(width: side / 2, height: side / 2))
+        // One opaque grey byte per pixel. Avoid thousands of per-pixel NSColor conversions.
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8,
+                                         samplesPerPixel: 1, hasAlpha: false, isPlanar: false, colorSpaceName: .calibratedWhite,
+                                         bytesPerRow: side, bitsPerPixel: 8), let pixels = rep.bitmapData else { return image }
+        arc4random_buf(pixels, rep.bytesPerRow * side)
         image.addRepresentation(rep)
         return image
     }()

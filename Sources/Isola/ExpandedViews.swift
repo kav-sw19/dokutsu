@@ -803,20 +803,20 @@ struct RecentDownloadsRow: View {
     let shelf: ShelfModel
     /// Tucked away: the chips are pulled into the download button, which shows how many are inside.
     @AppStorage("recentDownloadsTucked") private var tucked = false
-    /// Where each chip sits, so it can fly into (and back out of) the button.
-    @State private var chipCentres: [URL: CGFloat] = [:]
-    @State private var buttonCentre: CGFloat = 10
+    private let buttonSize: CGFloat = 24
 
     var body: some View {
+        let buttonCentre = buttonSize / 2
+        let tucked = self.tucked
         HStack(spacing: 6) {
             Button {
-                withAnimation(reduce ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.78)) { tucked.toggle() }
+                withAnimation(reduce ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.78)) { self.tucked.toggle() }
             } label: {
                 Image(systemName: tucked ? "arrow.down.circle.fill" : "arrow.down.circle")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(tucked ? style.accent : style.secondary)
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 24, height: 24)
+                    .frame(width: buttonSize, height: buttonSize)
                     .overlay(alignment: .topTrailing) {
                         if tucked && !downloads.recent.isEmpty {
                             Text("\(downloads.recent.count)").font(.system(size: 8, weight: .bold).monospacedDigit())
@@ -832,14 +832,16 @@ struct RecentDownloadsRow: View {
             }
             .buttonStyle(PressScaleStyle())
             .help(tucked ? "Show your recent downloads" : "Tuck your recent downloads away")
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("downloads")).midX } action: { buttonCentre = $0 }
 
             ForEach(Array(downloads.recent.enumerated()), id: \.element) { index, url in
                 DownloadChip(url: url, downloads: downloads, shelf: shelf, truncation: Self.truncation(for: url, among: downloads.recent))
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("downloads")).midX } action: { chipCentres[url] = $0 }
-                    // Pulled in: each chip shrinks and slides into the button, the nearest first; out again in reverse.
-                    .scaleEffect(tucked ? 0.12 : 1)
-                    .offset(x: tucked ? buttonCentre - (chipCentres[url] ?? buttonCentre) : 0)
+                    // Read the untransformed position at render time. Publishing an offset measured
+                    // on the moving chip itself can feed back into the next layout pass.
+                    .visualEffect { effect, geometry in
+                        let centre = geometry.frame(in: .named("downloads")).midX
+                        return effect.scaleEffect(tucked ? 0.12 : 1)
+                            .offset(x: tucked ? buttonCentre - centre : 0)
+                    }
                     .opacity(tucked ? 0 : 1)
                     .blur(radius: tucked && !reduce ? 3 : 0)
                     .animation(reduce ? .easeOut(duration: 0.15)

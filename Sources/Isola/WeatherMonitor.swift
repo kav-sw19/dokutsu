@@ -65,24 +65,28 @@ struct WeatherRow: View {
     var body: some View {
         HStack(spacing: 8) {
             if let r = weather.report {
-                Image(systemName: r.symbol).symbolRenderingMode(.multicolor).font(.system(size: 13))
+                Image(systemName: r.symbol).symbolRenderingMode(.multicolor).font(.system(size: 13)).frame(width: 16)
                 Text(settings.temperatureUnit.format(r.temperature)).font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(style.text)
-                Text(r.condition).font(.system(size: 11.5)).foregroundStyle(style.secondary).lineLimit(1)
+                Text(r.condition).font(IslandType.body).foregroundStyle(style.secondary).lineLimit(1)
                 Spacer(minLength: 6)
-                if let rain = r.rainChance, rain >= 20 {
-                    Label("\(rain)%", systemImage: "drop.fill").font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(style.isLight ? Color.blue : Color.cyan).labelStyle(CompactLabel())
+                HStack(spacing: 6) {
+                    if let rain = r.rainChance, rain >= 20 {
+                        // Cyan is too faint on light themes (about 2:1), so they get blue.
+                        Label("\(rain)%", systemImage: "drop.fill").font(.system(size: 11).monospacedDigit())
+                            .foregroundStyle(style.isLight ? Color.blue : Color.cyan).labelStyle(CompactLabel())
+                    }
+                    Text("H \(settings.temperatureUnit.format(r.high))")
+                    Text("L \(settings.temperatureUnit.format(r.low))")
+                    if let place = weather.place {
+                        Text(place.name).lineLimit(1)
+                    }
                 }
-                Text("H \(settings.temperatureUnit.format(r.high))  L \(settings.temperatureUnit.format(r.low))")
-                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(style.secondary)
-                if let place = weather.place {
-                    Text(place.name).font(.system(size: 11)).foregroundStyle(style.tertiary).lineLimit(1)
-                }
+                .font(.system(size: 11).monospacedDigit()).foregroundStyle(style.secondary)
             } else {
-                Image(systemName: weather.failed ? "cloud.slash" : "cloud").font(.system(size: 12)).foregroundStyle(style.tertiary)
+                Image(systemName: weather.failed ? "cloud.slash" : "cloud").font(.system(size: 13)).foregroundStyle(style.tertiary).frame(width: 16)
                 Text(weather.failed ? "Weather isn't available right now" : "Getting the weather…")
-                    .font(.system(size: 11)).foregroundStyle(style.tertiary)
+                    .font(.system(size: 11)).foregroundStyle(style.secondary)
                 Spacer(minLength: 0)
             }
         }

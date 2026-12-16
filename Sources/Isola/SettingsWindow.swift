@@ -131,6 +131,23 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 final class SettingsNavigation: ObservableObject {
     static let shared = SettingsNavigation()
     @Published var pane: SettingsPane? = .start
+    /// What the search field holds; while it's not empty the sidebar lists matching settings.
+    @Published var query = ""
+    /// The section a search result points at: scrolled to and briefly highlighted.
+    @Published var highlightedSection: String?
+    @Published var scrollRequest = 0
+    private var clearWork: DispatchWorkItem?
+
+    func open(_ entry: SettingsEntry) {
+        pane = entry.pane
+        highlightedSection = entry.section
+        // After the pane has drawn, ask it to scroll; then let the highlight fade.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { self.scrollRequest += 1 }
+        clearWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.highlightedSection = nil }
+        clearWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: work)
+    }
 }
 
 struct SettingsView: View {
@@ -142,6 +159,29 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationSplitView {
+            Group {
+                if nav.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    paneList
+                } else {
+                    SettingsSearchResults(query: nav.query) { nav.open($0) }
+                }
+            }
+            .searchable(text: $nav.query, placement: .sidebar, prompt: "Search settings")
+            .navigationSplitViewColumnWidth(230)
+        } detail: {
+            ScrollViewReader { proxy in
+                detail
+                    .onChange(of: nav.scrollRequest) {
+                        guard let section = nav.highlightedSection else { return }
+                        withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(SearchAnchor.scrollID(section), anchor: .top) }
+                    }
+            }
+        }
+        .frame(minWidth: Self.minSize.width, idealWidth: Self.idealSize.width,
+               minHeight: Self.minSize.height, idealHeight: Self.idealSize.height)
+    }
+
+    private var paneList: some View {
             List(SettingsPane.allCases, selection: $nav.pane) { p in
                 HStack(spacing: 10) {
                     Image(systemName: p.symbol).font(.system(size: 14)).frame(width: 20).foregroundStyle(Color.accentColor)
@@ -153,8 +193,9 @@ struct SettingsView: View {
                 .padding(.vertical, 3)
                 .tag(p)
             }
-            .navigationSplitViewColumnWidth(214)
-        } detail: {
+    }
+
+    private var detail: some View {
             Group {
                 switch pane {
                 case .start: StartPane(settings: settings)
@@ -170,9 +211,6 @@ struct SettingsView: View {
             // A translucent bar the pane scrolls under, rather than a strip that cuts rows off.
             .safeAreaInset(edge: .bottom, spacing: 0) { PreviewBar(settings: settings, preview: .shared, pane: pane) }
             .navigationTitle(pane.label)
-        }
-        .frame(minWidth: Self.minSize.width, idealWidth: Self.idealSize.width,
-               minHeight: Self.minSize.height, idealHeight: Self.idealSize.height)
     }
 }
 
@@ -306,10 +344,10 @@ struct StartPane: View {
                 StepHeader(number: 3, title: "Choose what you see")
             }
 
-            Section("Basics") {
+            Section {
                 Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
                 Toggle("Open when the pointer rests on the notch", isOn: $settings.expandOnHover)
-            }
+            } header: { SearchAnchor("Basics") }
         }
         .confirmationDialog("Replace your switches with \(replacing?.label ?? "")?",
                             isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } }),
@@ -372,7 +410,7 @@ struct StepHeader: View {
         HStack(spacing: 8) {
             Text("\(number)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 18, height: 18).background(Circle().fill(Color.accentColor))
-            Text(title).font(.headline).foregroundStyle(.primary)
+            SearchAnchor(title).font(.headline).foregroundStyle(.primary)
         }
     }
 }
@@ -418,7 +456,7 @@ struct UpdatesSection: View {
     @ObservedObject var updater: Updater
 
     var body: some View {
-        Section("Updates") {
+        Section {
             Toggle("Check for updates automatically", isOn: $updater.automaticChecks)
             Toggle("Download and install them in the background", isOn: $updater.automaticDownloads)
                 .disabled(!updater.automaticChecks)
@@ -431,7 +469,7 @@ struct UpdatesSection: View {
                 }
             }
             Link("github.com/kav-sw19/isola", destination: URL(string: "https://github.com/kav-sw19/isola")!)
-        }
+        } header: { SearchAnchor("Updates") }
     }
 }
 
@@ -459,11 +497,11 @@ struct BehaviourPane: View {
                 }
                 Toggle("Scroll over the island for volume, swipe to skip", isOn: $settings.scrollGestures)
             } header: {
-                Text("Opening and gestures")
+                SearchAnchor("Opening and gestures")
             } footer: {
                 Text("Clicking the notch always opens it, even with these off.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("While you work") {
+            Section {
                 Toggle(isOn: $settings.quietInFullScreen) {
                     Text("Stay quiet while an app is full screen")
                     Text("Still shows volume, timers and Claude Code approvals.")
@@ -473,14 +511,14 @@ struct BehaviourPane: View {
                     Text("Turns on Keep Awake whenever Isola starts. A session that's on when Isola quits or updates comes back by itself either way.")
                 }
                 Toggle("Trackpad haptics on island buttons", isOn: $settings.haptics)
-            }
-            Section("Screen and privacy") {
+            } header: { SearchAnchor("While you work") }
+            Section {
                 Toggle("Round the bottom corners of the screen", isOn: $settings.roundedCorners)
                 Toggle(isOn: $settings.hideFromCapture) {
                     Text("Hide the island from screenshots and screen sharing")
                     Text("Some apps can still capture it.")
                 }
-            }
+            } header: { SearchAnchor("Screen and privacy") }
         }
     }
 }
@@ -547,7 +585,7 @@ struct LookPane: View {
                 }
                 .padding(.vertical, 4)
             } header: {
-                Text("Theme")
+                SearchAnchor("Theme")
             } footer: {
                 Text("Right-click a theme to duplicate or delete it.").font(.caption).foregroundStyle(.secondary)
             }
@@ -557,14 +595,14 @@ struct LookPane: View {
             if !settings.theme.builtIn {
                 ThemeEditor(settings: settings, theme: settings.theme)
             }
-            Section("Shape and size") {
+            Section {
                 ChoiceRow(title: "When open", selection: $settings.expandedStyle, blurb: settings.expandedStyle.blurb) { $0.label }
                     .onChange(of: settings.expandedStyle) { preview.open = true }
                 ChoiceRow(title: "When closed", selection: $settings.collapsedLook, blurb: settings.collapsedLook.blurb) { $0.label }
                     .onChange(of: settings.collapsedLook) { preview.open = false }
                 ChoiceRow(title: "Size", selection: $settings.islandSize, blurb: nil) { $0.label }
                     .onChange(of: settings.islandSize) { preview.open = true }
-            }
+            } header: { SearchAnchor("Shape and size") }
             Section {
                 DisclosureGroup("Accent colour, font and motion", isExpanded: $more) {
                     LabeledContent("Accent") {
@@ -749,7 +787,7 @@ struct HomePane: View {
                     WeatherSettings(settings: settings)
                 }
                 if settings.homeShowWorldClock {
-                    Section("World clock cities (up to four show)") {
+                    Section {
                         ForEach(WorldClock.cities, id: \.zone) { city in
                             Toggle(city.name, isOn: Binding(get: { settings.worldClocks.contains(city.zone) }, set: { on in
                                 if on { if !settings.worldClocks.contains(city.zone) { settings.worldClocks.append(city.zone) } }
@@ -757,7 +795,7 @@ struct HomePane: View {
                             }))
                             .id(city.zone)
                         }
-                    }
+                    } header: { SearchAnchor("World clock cities (up to four show)") }
                 }
                 Section {
                     Button("Reset to the default layout") { confirmReset = true }
@@ -800,7 +838,7 @@ struct HomePane: View {
             }
         } header: {
             VStack(alignment: .leading, spacing: 2) {
-                Text("On Home, top to bottom")
+                SearchAnchor("On Home, top to bottom")
                 Text("Rows only show when there's something in them, like a meeting or a plugged-in drive.")
                     .font(.callout).fontWeight(.regular).foregroundStyle(.secondary).textCase(nil)
             }
@@ -814,7 +852,7 @@ struct HomePane: View {
     @ViewBuilder private var addSection: some View {
         let hidden = HomeModule.allCases.filter { !settings.isOnHome($0) }
         if !hidden.isEmpty {
-            Section("Add to Home") {
+            Section {
                 ForEach(hidden) { module in
                     HStack(spacing: 10) {
                         ModuleLabel(module: module, on: false)
@@ -825,12 +863,12 @@ struct HomePane: View {
                         .labelsHidden().toggleStyle(.switch)
                     }
                 }
-            }
+            } header: { SearchAnchor("Add to Home") }
         }
     }
 
     private var quickActionsSection: some View {
-        Section("Quick actions") {
+        Section {
             ForEach(QuickActionItem.allCases) { item in
                 let enabled = settings.quickActionItems.firstIndex(of: item)
                 HStack(spacing: 10) {
@@ -849,7 +887,7 @@ struct HomePane: View {
                 }
                 .id(item)
             }
-        }
+        } header: { SearchAnchor("Quick actions") }
         .disabled(!settings.quickActions)
     }
 
@@ -913,7 +951,7 @@ struct MusicAndClockSection: View {
                 .disabled(!settings.nowPlayingEnabled || !settings.lyricsEnabled)
             Toggle("Show seconds on the clock", isOn: $settings.clockSeconds)
         } header: {
-            Text("Music and clock")
+            SearchAnchor("Music and clock")
         } footer: {
             Text("Lyrics look up the song and artist on lrclib.net.").font(.caption).foregroundStyle(.secondary)
         }
@@ -935,7 +973,7 @@ struct TabsPane: View {
                 Toggle("Shortcuts", isOn: $settings.shortcutsEnabled)
                 Toggle("Mirror: check your camera before a call", isOn: $settings.mirrorEnabled)
             } header: {
-                Text("Tabs")
+                SearchAnchor("Tabs")
             } footer: {
                 Text("Each one adds a tab along the top of the open island.").font(.caption).foregroundStyle(.secondary)
             }
@@ -982,7 +1020,7 @@ struct PopupsPane: View {
                 }
                 Toggle("Claude Code approvals", isOn: $settings.agentApprovals)
             } header: {
-                Text("Live activities")
+                SearchAnchor("Live activities")
             } footer: {
                 Text("These stay while they last. Timers and running tasks always show.").font(.caption).foregroundStyle(.secondary)
             }
@@ -1006,10 +1044,10 @@ struct PopupsPane: View {
                     Text("Pop-ups appear on the closed island for a moment when something changes. Press Show to try one.")
                         .font(.callout).fontWeight(.regular).foregroundStyle(.secondary).textCase(nil)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Keys")
+                    SearchAnchor("Keys")
                 }
             }
-            Section("Devices") {
+            Section {
                 PopupRow(title: "AirPods connected", isOn: $settings.showAirPodsHUD, sample: .airPods)
                 PopupRow(title: "Charger plugged in or out", isOn: $settings.chargerHUD, sample: .charger)
                 HStack {
@@ -1024,15 +1062,15 @@ struct PopupsPane: View {
                     }
                     .labelsHidden().fixedSize()
                 }
-            }
-            Section("Everything else") {
+            } header: { SearchAnchor("Devices") }
+            Section {
                 PopupRow(title: "Something copied", caption: settings.clipboardEnabled ? nil : "Turn on Clipboard history in Tabs first.",
                          isOn: $settings.clipboardHUD, sample: .copied)
                     .disabled(!settings.clipboardEnabled)
                 PopupRow(title: "Download finished", isOn: $settings.downloadsHUD, sample: .download)
                 PopupRow(title: "Network and VPN changes", isOn: $settings.networkHUD, sample: .network)
                 PopupRow(title: "Focus on or off", isOn: $settings.showFocusHUD, sample: .focus)
-            }
+            } header: { SearchAnchor("Everything else") }
         }
         .trackingAccessibility($trusted)
     }
@@ -1073,7 +1111,7 @@ struct AdvancedPane: View {
     var body: some View {
         Form {
             UpdatesSection(updater: .shared)
-            Section("notchctl") {
+            Section {
                 Text("Lets scripts, CI and coding agents post to the notch: `notchctl run -- make`, `notchctl notify \"Deployed\"`.")
                     .font(.callout).foregroundStyle(.secondary)
                 HStack {
@@ -1081,8 +1119,8 @@ struct AdvancedPane: View {
                     Spacer()
                     CopyButton(title: "Copy", text: cliInstall)
                 }
-            }
-            Section("Claude Code") {
+            } header: { SearchAnchor("notchctl") }
+            Section {
                 Text("Shows Claude working in the notch, says when it needs you, and lets you Allow or Deny its permission requests from the notch. Unanswered requests go back to the terminal after 60 seconds.")
                     .font(.callout).foregroundStyle(.secondary)
                 HStack {
@@ -1090,11 +1128,11 @@ struct AdvancedPane: View {
                     Spacer()
                     CopyButton(title: "Copy hooks", text: claudeHooks)
                 }
-            }
-            Section("Reset") {
+            } header: { SearchAnchor("Claude Code") }
+            Section {
                 Button("Back to the \(Preset.normal.label) preset") { confirmSwitches = true }
                 Button("Back to the Midnight theme and default look") { confirmLook = true }
-            }
+            } header: { SearchAnchor("Reset") }
         }
         .confirmationDialog("Reset tabs, pop-ups and activities?", isPresented: $confirmSwitches) {
             Button("Reset", role: .destructive) { settings.apply(.normal) }
@@ -1238,7 +1276,7 @@ struct WeatherSettings: View {
             }
             .pickerStyle(.segmented)
         } header: {
-            Text("Weather")
+            SearchAnchor("Weather")
         } footer: {
             Text("From Open-Meteo. Only the city's position is sent; no location permission is needed.").font(.caption).foregroundStyle(.secondary)
         }

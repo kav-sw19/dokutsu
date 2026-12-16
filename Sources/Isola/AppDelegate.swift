@@ -284,6 +284,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "outputs": state.quick.refreshOutputs(); NSLog("Isola outputs %@ current %d", state.quick.outputs.map(\.name).joined(separator: ", "), state.quick.currentOutput)
         case let c where c.hasPrefix("settings:"): settingsWindow.show(pane: SettingsPane(rawValue: String(c.dropFirst(9))))
         case "settings-close": settingsWindow.close()
+        case let c where c.hasPrefix("settings-search:"): settingsWindow.show(); SettingsNavigation.shared.query = String(c.dropFirst(16))
+        case "settings-search-open":
+            let nav = SettingsNavigation.shared
+            if let first = SettingsIndex.search(nav.query).first { nav.open(first) }
         case "media-sample": state.nowPlaying.injectSample()
         case "focus-task": if let loc = state.inbox.tasks.last?.location { TerminalFocus.focus(loc) } else { NSLog("Isola: no task location") }
         case "task-where": NSLog("Isola task-where %@", String(describing: state.inbox.tasks.last?.location))

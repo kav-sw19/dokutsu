@@ -59,7 +59,7 @@ final class ClipboardMonitor: ObservableObject {
     private var lastChange = NSPasteboard.general.changeCount
     private var ownChange: Int?
     private var timer: Timer?
-    private let limit = 20
+    let limit = 20
     private let pinsKey = "pinnedClips"
 
     var pinned: [ClipItem] { items.filter(\.pinned) }

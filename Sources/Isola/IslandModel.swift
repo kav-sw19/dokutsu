@@ -67,16 +67,45 @@ enum Activity: Equatable {
 enum IslandTab: String, CaseIterable, Hashable {
     case home, timer, shelf, clipboard, notes, todo, shortcuts, mirror
 
+    /// Outline symbols; the tab bar fills the selected one.
     var symbol: String {
         switch self {
-        case .home: "house.fill"
+        case .home: "house"
         case .timer: "timer"
-        case .shelf: "tray.full.fill"
-        case .clipboard: "doc.on.clipboard.fill"
+        case .shelf: "tray.full"
+        case .clipboard: "doc.on.clipboard"
         case .notes: "note.text"
         case .todo: "checklist"
-        case .shortcuts: "bolt.fill"
-        case .mirror: "person.crop.square.fill"
+        case .shortcuts: "bolt"
+        case .mirror: "person.crop.square"
+        }
+    }
+
+    /// The tab's name, for VoiceOver.
+    var title: String {
+        switch self {
+        case .home: "Home"
+        case .timer: "Timer"
+        case .shelf: "Shelf"
+        case .clipboard: "Clipboard"
+        case .notes: "Notes"
+        case .todo: "To-do"
+        case .shortcuts: "Shortcuts"
+        case .mirror: "Mirror"
+        }
+    }
+
+    /// The tooltip: what's inside.
+    var hint: String {
+        switch self {
+        case .home: "Home"
+        case .timer: "Timer, Pomodoro and stopwatch"
+        case .shelf: "Shelf: files you drop on the notch"
+        case .clipboard: "Clipboard: your last 20 copies"
+        case .notes: "Notes: a scratchpad"
+        case .todo: "To-do list"
+        case .shortcuts: "Shortcuts: run one from here"
+        case .mirror: "Mirror: check your camera"
         }
     }
 

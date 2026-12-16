@@ -360,6 +360,8 @@ final class ShortcutsModel: ObservableObject {
     @Published private(set) var names: [String] = []
     @Published private(set) var running: String?
     @Published var query = ""
+    /// True until the first list arrives, and while a reload runs, so the tab can say "Loading" rather than "No shortcuts".
+    @Published private(set) var loading = true
     var onFinished: ((String, Bool) -> Void)?
     private var loaded = false
 
@@ -370,10 +372,11 @@ final class ShortcutsModel: ObservableObject {
     func load(force: Bool = false) {
         guard force || !loaded else { return }
         loaded = true
+        loading = true
         DispatchQueue.global(qos: .userInitiated).async {
             let output = Self.shell(["list"]) ?? ""
             let list = output.split(separator: "\n").map(String.init).filter { !$0.isEmpty }.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-            DispatchQueue.main.async { self.names = list }
+            DispatchQueue.main.async { self.names = list; self.loading = false }
         }
     }
 

@@ -10,7 +10,7 @@
 
 [**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ Watch the 60s demo**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)
 
-macOS 14+　 · 　Apple silicon & Intel　 · 　Every Mac you own　 · 　[MIT licence](LICENSE)　 · 　No account, no trial, no subscription
+macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · 　No account or subscription
 
 </div>
 

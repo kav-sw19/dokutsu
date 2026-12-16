@@ -2,14 +2,28 @@ import AVFoundation
 import SwiftUI
 
 /// The Mirror tab: a quick look at yourself before a call. The camera runs only while the tab is open.
+///
+/// AVCaptureSession throws (and the app dies) if it is started while it is being reconfigured, and adding a
+/// preview layer reconfigures it. So there is one preview layer for the app's lifetime, attached on the session
+/// queue, and every session change (configure, start, stop) happens on that one serial queue.
 final class CameraMirror: ObservableObject {
     enum Status: Equatable { case idle, starting, running, denied, noCamera }
 
     @Published private(set) var status: Status = .idle
     let session = AVCaptureSession()
+    /// Shared by every Mirror view; moved between them rather than recreated.
+    let previewLayer: AVCaptureVideoPreviewLayer
     private let queue = DispatchQueue(label: "isola.mirror")
+    // Touched only on `queue`.
     private var configured = false
+    private var wantRunning = false
+    // Touched only on the main thread.
     private var wanted = false
+
+    init() {
+        previewLayer = AVCaptureVideoPreviewLayer(sessionWithNoConnection: session)
+        previewLayer.videoGravity = .resizeAspectFill
+    }
 
     func start() {
         wanted = true
@@ -26,7 +40,10 @@ final class CameraMirror: ObservableObject {
 
     func stop() {
         wanted = false
-        queue.async { if self.session.isRunning { self.session.stopRunning() } }
+        queue.async {
+            self.wantRunning = false
+            if self.session.isRunning { self.session.stopRunning() }
+        }
         if status == .running || status == .starting { status = .idle }
     }
 
@@ -34,24 +51,44 @@ final class CameraMirror: ObservableObject {
         guard wanted else { return }
         status = .starting
         queue.async {
+            self.wantRunning = true
             if !self.configured {
-                self.session.beginConfiguration()
-                self.session.sessionPreset = .high
-                let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
-                    ?? AVCaptureDevice.default(for: .video)
-                guard let device, let input = try? AVCaptureDeviceInput(device: device), self.session.canAddInput(input) else {
-                    self.session.commitConfiguration()
+                guard self.configure() else {
                     DispatchQueue.main.async { self.status = .noCamera }
                     return
                 }
-                self.session.addInput(input)
-                self.session.commitConfiguration()
                 self.configured = true
             }
-            guard self.wanted else { return }
-            self.session.startRunning()
-            DispatchQueue.main.async { self.status = self.session.isRunning ? .running : .noCamera }
+            // A stop may have been queued after this start: honour the latest request.
+            guard self.wantRunning else { return }
+            if !self.session.isRunning { self.session.startRunning() }
+            let running = self.session.isRunning
+            DispatchQueue.main.async {
+                guard self.wanted else { return }
+                self.status = running ? .running : .noCamera
+            }
         }
+    }
+
+    /// On `queue`: the camera input and the preview layer's connection, in one configuration pass.
+    private func configure() -> Bool {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        session.sessionPreset = .high
+        let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
+            ?? AVCaptureDevice.default(for: .video)
+        guard let device, let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return false }
+        session.addInputWithNoConnections(input)
+        guard let port = input.ports.first(where: { $0.mediaType == .video }) else { return false }
+        let connection = AVCaptureConnection(inputPort: port, videoPreviewLayer: previewLayer)
+        guard session.canAddConnection(connection) else { return false }
+        session.addConnection(connection)
+        // Mirrored like a real mirror.
+        if connection.isVideoMirroringSupported {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = true
+        }
+        return true
     }
 
     static func openPrivacySettings() {
@@ -59,30 +96,41 @@ final class CameraMirror: ObservableObject {
     }
 }
 
-/// The live picture, mirrored like a real mirror.
+/// Hosts the mirror's shared preview layer. Never touches the session itself.
 struct CameraPreview: NSViewRepresentable {
-    let session: AVCaptureSession
+    let layer: AVCaptureVideoPreviewLayer
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        let layer = AVCaptureVideoPreviewLayer(session: session)
-        layer.videoGravity = .resizeAspectFill
-        if let connection = layer.connection, connection.isVideoMirroringSupported {
-            connection.automaticallyAdjustsVideoMirroring = false
-            connection.isVideoMirrored = true
+    final class Host: NSView {
+        let preview: AVCaptureVideoPreviewLayer
+        init(preview: AVCaptureVideoPreviewLayer) {
+            self.preview = preview
+            super.init(frame: .zero)
+            wantsLayer = true
         }
-        view.layer = layer
-        view.wantsLayer = true
-        return view
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // Adding a layer elsewhere removes it from its old parent, so the newest view takes it.
+            if window != nil, preview.superlayer !== layer { layer?.addSublayer(preview); needsLayout = true }
+        }
+
+        override func layout() {
+            super.layout()
+            guard preview.superlayer === layer else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            preview.frame = bounds
+            CATransaction.commit()
+        }
     }
 
-    func updateNSView(_ view: NSView, context: Context) {
-        // The connection exists only once the session has an input; mirror it when it appears.
-        if let connection = (view.layer as? AVCaptureVideoPreviewLayer)?.connection,
-           connection.isVideoMirroringSupported, !connection.isVideoMirrored {
-            connection.automaticallyAdjustsVideoMirroring = false
-            connection.isVideoMirrored = true
-        }
+    func makeNSView(context: Context) -> Host { Host(preview: layer) }
+    func updateNSView(_ view: Host, context: Context) { view.needsLayout = true }
+
+    static func dismantleNSView(_ view: Host, coordinator: ()) {
+        // Only let go if a newer Mirror view hasn't already taken the layer.
+        if view.preview.superlayer === view.layer { view.preview.removeFromSuperlayer() }
     }
 }
 
@@ -97,7 +145,7 @@ struct MirrorTab: View {
             GlassSurface(shape: RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
             switch mirror.status {
             case .running, .starting:
-                CameraPreview(session: mirror.session)
+                CameraPreview(layer: mirror.previewLayer)
                     .clipShape(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous))
                     .opacity(mirror.status == .running ? 1 : 0)
                     .animation(.easeOut(duration: 0.25), value: mirror.status)

@@ -42,7 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island = IslandPanelController(state: state)
         HotKey.shared.register(settings.openShortcut)
         corners = ScreenCorners()
-        statusMenu = StatusMenu { [weak self] in self?.settingsWindow.show() }
+        statusMenu = StatusMenu(openIsland: { [weak self] in self?.island?.toggleFromKeyboard() },
+                                openSettings: { [weak self] in self?.settingsWindow.show() })
         state.openSettings = { [weak self] in self?.settingsWindow.show() }
 
         // Like Apple's, the volume and brightness pop-ups are for key presses. While the key interceptor is

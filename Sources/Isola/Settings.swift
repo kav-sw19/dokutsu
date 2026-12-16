@@ -328,16 +328,22 @@ final class Settings: ObservableObject {
     }
 }
 
-/// Menu bar item: settings and quit.
-final class StatusMenu: NSObject {
+/// Menu bar item: open the island, settings and quit.
+final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let openIsland: () -> Void
     private let openSettings: () -> Void
+    private let island = NSMenuItem(title: "Open Island", action: #selector(showIsland), keyEquivalent: "")
 
-    init(openSettings: @escaping () -> Void) {
+    init(openIsland: @escaping () -> Void, openSettings: @escaping () -> Void) {
+        self.openIsland = openIsland
         self.openSettings = openSettings
         super.init()
         item.button?.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "Isola")
         let menu = NSMenu()
+        menu.delegate = self
+        island.target = self
+        menu.addItem(island)
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
@@ -349,6 +355,13 @@ final class StatusMenu: NSObject {
         item.menu = menu
     }
 
+    /// Shows the current open shortcut after Open Island, since it can be changed in Settings. It's text, not a
+    /// key equivalent: the shortcut is a global hot key and works without the menu.
+    func menuWillOpen(_ menu: NSMenu) {
+        island.title = Settings.shared.openShortcut.map { "Open Island  \($0.display)" } ?? "Open Island"
+    }
+
+    @objc private func showIsland() { openIsland() }
     @objc private func showSettings() { openSettings() }
     @objc private func checkForUpdates() { Updater.shared.checkNow() }
 }

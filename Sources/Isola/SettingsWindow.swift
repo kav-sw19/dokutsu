@@ -17,13 +17,15 @@ final class SettingsWindowController {
         if let pane { SettingsNavigation.shared.pane = pane }
         if window == nil {
             let host = NSHostingController(rootView: SettingsView(settings: .shared))
+            // Only the minimum comes from SwiftUI, so the window can be resized freely above it.
+            host.sizingOptions = [.minSize]
             let w = NSWindow(contentViewController: host)
             w.title = "Isola"
-            w.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
             w.isReleasedWhenClosed = false
-            w.setContentSize(NSSize(width: 820, height: 620))
+            w.setContentSize(NSSize(width: SettingsView.idealSize.width, height: SettingsView.idealSize.height))
             place(w)
             window = w
             closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
@@ -64,7 +66,7 @@ final class SettingsWindowController {
         }
     }
 
-    /// Centred, but below the open island so the live preview isn't covered.
+    /// Centred, but below the open island so the live preview isn't covered: shorter if needed, down to the minimum.
     private func place(_ w: NSWindow) {
         w.center()
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
@@ -72,13 +74,16 @@ final class SettingsWindowController {
         let maxTop = screen.frame.maxY - 340
         var frame = w.frame
         frame.origin.x = screen.frame.midX - frame.width / 2
-        if frame.maxY > maxTop { frame.origin.y = max(visible.minY, maxTop - frame.height) }
+        if frame.maxY > maxTop {
+            frame.size.height = max(SettingsView.minSize.height, min(frame.height, maxTop - visible.minY))
+            frame.origin.y = max(visible.minY, maxTop - frame.height)
+        }
         w.setFrame(frame, display: false)
     }
 }
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case start, look, home, features, popups, behaviour, developer
+    case start, look, home, tabs, popups, behaviour, advanced
     var id: String { rawValue }
 
     var label: String {
@@ -86,23 +91,23 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .start: "Start"
         case .look: "Look"
         case .home: "Home"
-        case .features: "Features"
+        case .tabs: "Tabs"
         case .popups: "Pop-ups"
         case .behaviour: "Behaviour"
-        case .developer: "Developer"
+        case .advanced: "Advanced"
         }
     }
 
     /// One line under the name in the sidebar, so you know where things are before you click.
     var subtitle: String {
         switch self {
-        case .start: "Presets and the basics"
+        case .start: "Set up in three steps"
         case .look: "Theme, shape and size"
-        case .home: "What shows when it opens"
-        case .features: "Music, tabs and activities"
-        case .popups: "Short alerts on the notch"
-        case .behaviour: "Opening, full screen, privacy"
-        case .developer: "notchctl, Claude Code, reset"
+        case .home: "The first tab: rows and order"
+        case .tabs: "Shelf, clipboard, notes, to-do"
+        case .popups: "What shows on the closed island"
+        case .behaviour: "Opening, shortcut, full screen"
+        case .advanced: "Updates, reset, developer tools"
         }
     }
 
@@ -111,10 +116,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .start: "sparkles"
         case .look: "paintpalette"
         case .home: "house"
-        case .features: "square.grid.2x2"
+        case .tabs: "square.grid.2x2"
         case .popups: "bell.badge"
         case .behaviour: "cursorarrow.motionlines"
-        case .developer: "chevron.left.forwardslash.chevron.right"
+        case .advanced: "gearshape.2"
         }
     }
 
@@ -129,6 +134,8 @@ final class SettingsNavigation: ObservableObject {
 }
 
 struct SettingsView: View {
+    static let minSize = CGSize(width: 820, height: 620)
+    static let idealSize = CGSize(width: 820, height: 720)
     @ObservedObject var settings: Settings
     @ObservedObject private var nav = SettingsNavigation.shared
     private var pane: SettingsPane { nav.pane ?? .start }
@@ -148,24 +155,24 @@ struct SettingsView: View {
             }
             .navigationSplitViewColumnWidth(214)
         } detail: {
-            VStack(spacing: 0) {
-                Group {
-                    switch pane {
-                    case .start: StartPane(settings: settings)
-                    case .look: LookPane(settings: settings)
-                    case .home: HomePane(settings: settings)
-                    case .features: FeaturesPane(settings: settings)
-                    case .popups: PopupsPane(settings: settings)
-                    case .behaviour: BehaviourPane(settings: settings)
-                    case .developer: DeveloperPane(settings: settings)
-                    }
+            Group {
+                switch pane {
+                case .start: StartPane(settings: settings)
+                case .look: LookPane(settings: settings)
+                case .home: HomePane(settings: settings)
+                case .tabs: TabsPane(settings: settings)
+                case .popups: PopupsPane(settings: settings)
+                case .behaviour: BehaviourPane(settings: settings)
+                case .advanced: AdvancedPane(settings: settings)
                 }
-                .formStyle(.grouped)
-                PreviewBar(settings: settings, preview: .shared)
             }
+            .formStyle(.grouped)
+            // A translucent bar the pane scrolls under, rather than a strip that cuts rows off.
+            .safeAreaInset(edge: .bottom, spacing: 0) { PreviewBar(settings: settings, preview: .shared, pane: pane) }
             .navigationTitle(pane.label)
         }
-        .frame(width: 820, height: 620)
+        .frame(minWidth: Self.minSize.width, idealWidth: Self.idealSize.width,
+               minHeight: Self.minSize.height, idealHeight: Self.idealSize.height)
     }
 }
 
@@ -173,6 +180,7 @@ struct SettingsView: View {
 struct PreviewBar: View {
     @ObservedObject var settings: Settings
     @ObservedObject var preview: IslandPreview
+    let pane: SettingsPane
 
     var body: some View {
         HStack(spacing: 12) {
@@ -180,34 +188,68 @@ struct PreviewBar: View {
                 settings.keepIslandOpenInSettings = on
                 on ? preview.begin() : preview.end()
             })) {
-                Text("Preview on the notch").font(.callout)
+                Text("Live preview").font(.callout)
             }
             .toggleStyle(.switch).controlSize(.small)
             .help("Keeps the island open while Settings is open, so you see each change on the notch as you make it.")
+            if settings.keepIslandOpenInSettings {
+                Text(pane.previewsOpenIsland ? "The island above changes as you go" : "Press Show to try a pop-up")
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            }
             Spacer()
             if settings.keepIslandOpenInSettings {
-                Text("Showing").font(.callout).foregroundStyle(.secondary)
-                Picker("Showing", selection: $preview.open) {
+                Picker("Island", selection: $preview.open) {
                     Text("Open").tag(true)
                     Text("Closed").tag(false)
                 }
                 .labelsHidden().pickerStyle(.segmented).frame(width: 140)
+                .accessibilityLabel("Island")
             } else {
-                Text("Hover over the notch to see your changes").font(.callout).foregroundStyle(.secondary)
+                Text("Hover over the notch to see changes").font(.callout).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .padding(.horizontal, 20).padding(.vertical, 10)
         .background(.bar)
-        .overlay(alignment: .top) { Divider() }
     }
 }
 
-/// A short line at the top of a pane saying what it's for.
-struct PaneIntro: View {
+/// Accessibility access, which replacing Apple's pop-ups and showing Caps Lock need.
+enum AccessibilityAccess {
+    /// Shows macOS's prompt, which leads to Privacy & Security in System Settings.
+    static func request() {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    }
+}
+
+extension View {
+    /// Keeps `trusted` up to date: access is granted in System Settings, so check again on coming back.
+    func trackingAccessibility(_ trusted: Binding<Bool>) -> some View {
+        onAppear { trusted.wrappedValue = AXIsProcessTrusted() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                trusted.wrappedValue = AXIsProcessTrusted()
+            }
+    }
+}
+
+/// A button that copies text and says "Copied" for two seconds.
+struct CopyButton: View {
+    let title: String
     let text: String
+    @State private var copies = 0
+    @State private var copied = false
+
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            copied = true
+            copies += 1
+            let copy = copies
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if copies == copy { copied = false } }
+        } label: {
+            if copied { Label("Copied", systemImage: "checkmark") } else { Text(title) }
+        }
     }
 }
 
@@ -215,23 +257,38 @@ struct PaneIntro: View {
 
 struct StartPane: View {
     @ObservedObject var settings: Settings
+    @AppStorage("welcomeSeen") private var welcomeSeen = false
+    /// A preset waiting for confirmation, because picking it would replace your own mix of switches.
+    @State private var replacing: Preset?
     private let nav = SettingsNavigation.shared
 
     var body: some View {
         Form {
+            if !welcomeSeen {
+                Section {
+                    WelcomeCard(settings: settings) { withAnimation { welcomeSeen = true } }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
             Section {
                 HStack(spacing: 10) {
                     ForEach([Preset.minimal, .normal, .advanced]) { p in
-                        PresetCard(preset: p, selected: settings.preset == p) { settings.apply(p) }
+                        PresetCard(preset: p, selected: settings.preset == p) {
+                            if settings.preset == .custom { replacing = p } else { settings.apply(p) }
+                        }
                     }
                 }
                 .padding(.vertical, 4)
                 if settings.preset == .custom {
-                    Label("Custom: you've changed switches since picking one. Pick one above to start again.", systemImage: Preset.custom.symbol)
+                    Label("Custom: you've changed some switches. Pick a preset to start again.", systemImage: Preset.custom.symbol)
                         .font(.callout).foregroundStyle(.secondary)
                 }
             } header: {
                 StepHeader(number: 1, title: "How much should the island do?")
+            } footer: {
+                Text("To-do, Mirror and extra Home rows are separate. Turn them on in Tabs and Home.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
@@ -242,9 +299,9 @@ struct StartPane: View {
             }
 
             Section {
-                ShortcutRow(symbol: "house", title: "Arrange the Home tab", detail: "Music, meetings, timer, quick actions and more, in your order") { nav.pane = .home }
-                ShortcutRow(symbol: "square.grid.2x2", title: "Turn tabs and features on or off", detail: "Shelf, clipboard, notes, Shortcuts, lyrics") { nav.pane = .features }
-                ShortcutRow(symbol: "bell.badge", title: "Choose your pop-ups", detail: "Volume, AirPods, charger, downloads…") { nav.pane = .popups }
+                ShortcutRow(symbol: SettingsPane.home.symbol, title: "Arrange the Home tab", detail: "Music, meetings, timer and more, in your order") { nav.pane = .home }
+                ShortcutRow(symbol: SettingsPane.tabs.symbol, title: "Turn tabs on or off", detail: "Shelf, clipboard, notes, to-do, Shortcuts, Mirror") { nav.pane = .tabs }
+                ShortcutRow(symbol: SettingsPane.popups.symbol, title: "Choose your pop-ups", detail: "Volume, AirPods, charger, live activities…") { nav.pane = .popups }
             } header: {
                 StepHeader(number: 3, title: "Choose what you see")
             }
@@ -253,8 +310,58 @@ struct StartPane: View {
                 Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
                 Toggle("Open when the pointer rests on the notch", isOn: $settings.expandOnHover)
             }
-            UpdatesSection(updater: .shared)
         }
+        .confirmationDialog("Replace your switches with \(replacing?.label ?? "")?",
+                            isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } }),
+                            presenting: replacing) { p in
+            Button("Replace") { settings.apply(p) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Your look and Home order stay the same.")
+        }
+    }
+}
+
+/// First launch: what the island is, how to open it, and the Accessibility access it needs. Shown until Got it.
+struct WelcomeCard: View {
+    @ObservedObject var settings: Settings
+    let dismiss: () -> Void
+    @State private var trusted = AXIsProcessTrusted()
+
+    private var introduction: String {
+        var ways = settings.expandOnHover ? ["hover over the notch", "click it"] : ["click the notch"]
+        if let shortcut = settings.openShortcut?.display { ways.append("press \(shortcut)") }
+        let open = ways.count > 2 ? ways.dropLast().joined(separator: ", ") + ", or " + ways.last! : ways.joined(separator: " or ")
+        let island = settings.keepIslandOpenInSettings
+            ? "That's your island, open above this window. It usually stays tucked into the notch."
+            : "Your island lives in the notch at the top of the screen."
+        return "\(island) To open it, \(open). The cog on the island brings you back here."
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "capsule.tophalf.filled").font(.system(size: 28)).foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Welcome to Isola").font(.title3.weight(.semibold))
+                Text(introduction).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if settings.replaceSystemHUD && !trusted {
+                    HStack {
+                        Text("To replace Apple's volume and brightness pop-ups, Isola needs Accessibility access.")
+                            .font(.callout).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Allow…") { AccessibilityAccess.request() }.controlSize(.small)
+                    }
+                    .padding(.top, 2)
+                }
+                HStack {
+                    Spacer()
+                    Button("Got it", action: dismiss).buttonStyle(.borderedProminent).controlSize(.small)
+                }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor.opacity(0.08)))
+        .trackingAccessibility($trusted)
     }
 }
 
@@ -323,6 +430,7 @@ struct UpdatesSection: View {
                     Text("Last checked \(last.formatted(.relative(presentation: .named)))")
                 }
             }
+            Link("github.com/kav-sw19/isola", destination: URL(string: "https://github.com/kav-sw19/isola")!)
         }
     }
 }
@@ -334,9 +442,9 @@ struct BehaviourPane: View {
 
     var body: some View {
         Form {
-            Section("Opening the island") {
+            Section {
                 Toggle("Open when the pointer rests on the notch", isOn: $settings.expandOnHover)
-                LabeledContent("Wait before opening") {
+                LabeledContent("Delay before opening") {
                     HStack {
                         Slider(value: $settings.hoverDelay, in: 0.05...0.6, step: 0.05).frame(width: 180)
                         Text("\(Int(settings.hoverDelay * 1000)) ms").monospacedDigit().foregroundStyle(.secondary).frame(width: 56, alignment: .trailing)
@@ -347,18 +455,27 @@ struct BehaviourPane: View {
                     ShortcutRecorder(combo: $settings.openShortcut)
                 } label: {
                     Text("Keyboard shortcut")
-                    Text("Opens and closes the island from anywhere. Then Esc closes it and ← → switch tabs.")
+                    Text("Opens and closes the island from anywhere. Esc closes it, and the arrow keys switch tabs.")
                 }
-                Text("You can always click the notch to open it.").font(.caption).foregroundStyle(.secondary)
+                Toggle("Scroll over the island for volume, swipe to skip", isOn: $settings.scrollGestures)
+            } header: {
+                Text("Opening and gestures")
+            } footer: {
+                Text("Clicking the notch always opens it, even with these off.").font(.caption).foregroundStyle(.secondary)
             }
             Section("While you work") {
-                Toggle("Stay quiet while an app is full screen", isOn: $settings.quietInFullScreen)
+                Toggle(isOn: $settings.quietInFullScreen) {
+                    Text("Stay quiet while an app is full screen")
+                    Text("Still shows volume, timers and Claude Code approvals.")
+                }
                 Toggle("Trackpad haptics on island buttons", isOn: $settings.haptics)
-                Toggle("Show seconds on the clock", isOn: $settings.clockSeconds)
             }
             Section("Screen and privacy") {
                 Toggle("Round the bottom corners of the screen", isOn: $settings.roundedCorners)
-                Toggle("Hide the island from screenshots and screen sharing", isOn: $settings.hideFromCapture)
+                Toggle(isOn: $settings.hideFromCapture) {
+                    Text("Hide the island from screenshots and screen sharing")
+                    Text("Some apps can still capture it.")
+                }
             }
         }
     }
@@ -428,7 +545,7 @@ struct LookPane: View {
             } header: {
                 Text("Theme")
             } footer: {
-                Text("Right-click a theme to duplicate it.").font(.caption).foregroundStyle(.secondary)
+                Text("Right-click a theme to duplicate or delete it.").font(.caption).foregroundStyle(.secondary)
             }
             if !settings.theme.builtIn {
                 ThemeEditor(settings: settings, theme: settings.theme)
@@ -500,7 +617,14 @@ struct ThemeCard: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 ZStack {
-                    if theme.glass { RoundedRectangle(cornerRadius: 10).fill(.ultraThinMaterial) }
+                    if theme.glass {
+                        // A little colour with the material, so the card reads as glass rather than plain black.
+                        // It sits on the material: macOS materials can blend with what's behind the window, not this view.
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.ultraThinMaterial)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .opacity(0.35)
+                    }
                     RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.background.color)
                     HStack(spacing: 6) {
                         Text("Aa").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.text.color)
@@ -602,83 +726,144 @@ struct ThemePreview: View {
 
 // MARK: - Home
 
-/// Control Centre-style: choose what's on the Home tab and in which order, and which quick actions show.
+/// Control Centre-style: what's on the Home tab and in which order, what you can add, and each row's options.
 struct HomePane: View {
     @ObservedObject var settings: Settings
+    @State private var confirmReset = false
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(Array(settings.homeOrder.enumerated()), id: \.element) { index, module in
-                    HStack(spacing: 10) {
-                        Image(systemName: module.symbol).font(.system(size: 14)).frame(width: 22)
-                            .foregroundStyle(settings.isOnHome(module) ? Color.accentColor : .secondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(module.label)
-                            Text(module.blurb).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        reorder(up: index > 0, down: index < settings.homeOrder.count - 1,
-                                moveUp: { settings.move(module, by: -1) }, moveDown: { settings.move(module, by: 1) })
-                        Toggle("", isOn: Binding(get: { settings.isOnHome(module) }, set: { settings.setOnHome(module, $0) }))
-                            .labelsHidden().toggleStyle(.switch)
-                    }
-                    .opacity(settings.isOnHome(module) ? 1 : 0.6)
+        ScrollViewReader { proxy in
+            Form {
+                showingSection(proxy)
+                addSection
+                MusicAndClockSection(settings: settings)
+                quickActionsSection
+                if settings.homeShowWeather {
+                    WeatherSettings(settings: settings)
                 }
-            } header: {
-                Text("On the Home tab, top to bottom")
-            } footer: {
-                Text("Claude Code permission requests always appear at the top while they wait. Rows with nothing to show (no meeting, no drive) stay hidden.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-
-            if settings.homeShowWeather {
-                WeatherSettings(settings: settings)
-            }
-
-            if settings.homeShowWorldClock {
-                Section("World clock cities (up to four show)") {
-                    ForEach(WorldClock.cities, id: \.zone) { city in
-                        Toggle(city.name, isOn: Binding(get: { settings.worldClocks.contains(city.zone) }, set: { on in
-                            if on { if !settings.worldClocks.contains(city.zone) { settings.worldClocks.append(city.zone) } }
-                            else { settings.worldClocks.removeAll { $0 == city.zone } }
-                        }))
+                if settings.homeShowWorldClock {
+                    Section("World clock cities (up to four show)") {
+                        ForEach(WorldClock.cities, id: \.zone) { city in
+                            Toggle(city.name, isOn: Binding(get: { settings.worldClocks.contains(city.zone) }, set: { on in
+                                if on { if !settings.worldClocks.contains(city.zone) { settings.worldClocks.append(city.zone) } }
+                                else { settings.worldClocks.removeAll { $0 == city.zone } }
+                            }))
+                            .id(city.zone)
+                        }
                     }
                 }
-            }
-
-            Section("Quick actions") {
-                ForEach(QuickActionItem.allCases) { item in
-                    let enabled = settings.quickActionItems.firstIndex(of: item)
-                    HStack(spacing: 10) {
-                        Image(systemName: item.symbol).frame(width: 22).foregroundStyle(enabled != nil ? Color.accentColor : .secondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.label)
-                            if let note = item.note { Text(note).font(.caption).foregroundStyle(.secondary) }
-                        }
-                        Spacer()
-                        if let i = enabled {
-                            reorder(up: i > 0, down: i < settings.quickActionItems.count - 1,
-                                    moveUp: { settings.moveQuickAction(item, by: -1) }, moveDown: { settings.moveQuickAction(item, by: 1) })
-                        }
-                        Toggle("", isOn: Binding(get: { enabled != nil }, set: { settings.setQuickAction(item, $0) }))
-                            .labelsHidden().toggleStyle(.switch)
-                    }
-                }
-            }
-            .disabled(!settings.quickActions)
-
-            Section {
-                Button("Reset to the default layout") {
-                    settings.homeOrder = HomeModule.allCases
-                    for m in [HomeModule.agenda, .worldClock, .macBattery, .systemStats, .weather, .todo] { settings.setOnHome(m, false) }
-                    settings.quickActionItems = QuickActionItem.defaults
-                    settings.homeShowMedia = true
-                    settings.homeShowTasks = true
-                    settings.homeShowTimer = true
+                Section {
+                    Button("Reset to the default layout") { confirmReset = true }
                 }
             }
         }
+        .confirmationDialog("Reset the Home layout?", isPresented: $confirmReset) {
+            Button("Reset", role: .destructive) { resetLayout() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Puts rows and quick actions back in their original order.")
+        }
+    }
+
+    /// The rows that are on, in order, with arrows to move them.
+    private func showingSection(_ proxy: ScrollViewProxy) -> some View {
+        let shown = settings.visibleHomeOrder
+        return Section {
+            if shown.isEmpty {
+                Text("Nothing on Home yet. Add rows below.").foregroundStyle(.secondary)
+            }
+            ForEach(Array(shown.enumerated()), id: \.element) { index, module in
+                HStack(spacing: 10) {
+                    ModuleLabel(module: module, on: true)
+                    Spacer()
+                    if let target = Self.optionsAnchor(module) {
+                        Button { withAnimation { proxy.scrollTo(target, anchor: .top) } } label: {
+                            Image(systemName: "slider.horizontal.3").frame(width: 18, height: 18)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Options")
+                    }
+                    reorder(up: index > 0, down: index < shown.count - 1,
+                            moveUp: { settings.move(module, by: -1) }, moveDown: { settings.move(module, by: 1) })
+                    Toggle(module.label, isOn: Binding(get: { settings.isOnHome(module) }, set: { on in
+                        withAnimation { settings.setOnHome(module, on) }
+                    }))
+                    .labelsHidden().toggleStyle(.switch)
+                }
+            }
+        } header: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("On Home, top to bottom")
+                Text("Rows only show when there's something in them, like a meeting or a plugged-in drive.")
+                    .font(.callout).fontWeight(.regular).foregroundStyle(.secondary).textCase(nil)
+            }
+        } footer: {
+            Text("Claude Code permission requests always appear at the top while they wait.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// The rows that are off. Turning one on puts it last on Home.
+    @ViewBuilder private var addSection: some View {
+        let hidden = HomeModule.allCases.filter { !settings.isOnHome($0) }
+        if !hidden.isEmpty {
+            Section("Add to Home") {
+                ForEach(hidden) { module in
+                    HStack(spacing: 10) {
+                        ModuleLabel(module: module, on: false)
+                        Spacer()
+                        Toggle(module.label, isOn: Binding(get: { settings.isOnHome(module) }, set: { on in
+                            if on { withAnimation { settings.addToHome(module) } }
+                        }))
+                        .labelsHidden().toggleStyle(.switch)
+                    }
+                }
+            }
+        }
+    }
+
+    private var quickActionsSection: some View {
+        Section("Quick actions") {
+            ForEach(QuickActionItem.allCases) { item in
+                let enabled = settings.quickActionItems.firstIndex(of: item)
+                HStack(spacing: 10) {
+                    Image(systemName: item.symbol).frame(width: 22).foregroundStyle(enabled != nil ? Color.accentColor : .secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.label)
+                        if let note = item.note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    Spacer()
+                    if let i = enabled {
+                        reorder(up: i > 0, down: i < settings.quickActionItems.count - 1,
+                                moveUp: { settings.moveQuickAction(item, by: -1) }, moveDown: { settings.moveQuickAction(item, by: 1) })
+                    }
+                    Toggle(item.label, isOn: Binding(get: { enabled != nil }, set: { settings.setQuickAction(item, $0) }))
+                        .labelsHidden().toggleStyle(.switch)
+                }
+                .id(item)
+            }
+        }
+        .disabled(!settings.quickActions)
+    }
+
+    /// Where a row's Options button scrolls to: the first row of its settings further down; nil if it has none.
+    private static func optionsAnchor(_ module: HomeModule) -> AnyHashable? {
+        switch module {
+        case .media: MusicAndClockSection.anchor
+        case .quickActions: QuickActionItem.allCases[0]
+        case .weather: WeatherSettings.anchor
+        case .worldClock: WorldClock.cities.first.map { AnyHashable($0.zone) }
+        default: nil
+        }
+    }
+
+    private func resetLayout() {
+        settings.homeOrder = HomeModule.allCases
+        for m in [HomeModule.agenda, .worldClock, .macBattery, .systemStats, .weather, .todo] { settings.setOnHome(m, false) }
+        settings.quickActionItems = QuickActionItem.defaults
+        settings.homeShowMedia = true
+        settings.homeShowTasks = true
+        settings.homeShowTimer = true
     }
 
     private func reorder(up: Bool, down: Bool, moveUp: @escaping () -> Void, moveDown: @escaping () -> Void) -> some View {
@@ -691,24 +876,50 @@ struct HomePane: View {
     }
 }
 
-// MARK: - Features
+/// A Home row's icon, name and one-line description.
+struct ModuleLabel: View {
+    let module: HomeModule
+    let on: Bool
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: module.symbol).font(.system(size: 14)).frame(width: 22)
+                .foregroundStyle(on ? Color.accentColor : .secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(module.label)
+                Text(module.blurb).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
 
-struct FeaturesPane: View {
+/// The player, lyrics and clock: on Home, and on the closed island.
+struct MusicAndClockSection: View {
+    static let anchor = "musicAndClock"
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        Section {
+            Toggle("Show what's playing (Home and the closed island)", isOn: $settings.nowPlayingEnabled)
+                .id(Self.anchor)
+            Toggle("Synced lyrics", isOn: $settings.lyricsEnabled).disabled(!settings.nowPlayingEnabled)
+            Toggle("Current lyric on the closed island", isOn: $settings.collapsedLyrics)
+                .disabled(!settings.nowPlayingEnabled || !settings.lyricsEnabled)
+            Toggle("Show seconds on the clock", isOn: $settings.clockSeconds)
+        } header: {
+            Text("Music and clock")
+        } footer: {
+            Text("Lyrics look up the song and artist on lrclib.net.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - Tabs
+
+struct TabsPane: View {
     @ObservedObject var settings: Settings
 
     var body: some View {
         Form {
-            Section {
-                Toggle("Show what's playing", isOn: $settings.nowPlayingEnabled)
-                Toggle("Synced lyrics", isOn: $settings.lyricsEnabled).disabled(!settings.nowPlayingEnabled)
-                Toggle("Show the current lyric on the closed island", isOn: $settings.collapsedLyrics)
-                    .disabled(!settings.nowPlayingEnabled || !settings.lyricsEnabled)
-                Toggle("Scroll over the island for volume, swipe to skip", isOn: $settings.scrollGestures)
-            } header: {
-                Text("Music")
-            } footer: {
-                Text("Lyrics look up the song and artist on lrclib.net.").font(.caption).foregroundStyle(.secondary)
-            }
             Section {
                 Toggle("Shelf: drop files on the notch", isOn: $settings.shelfEnabled)
                 Toggle("Clipboard history", isOn: $settings.clipboardEnabled)
@@ -721,91 +932,111 @@ struct FeaturesPane: View {
             } footer: {
                 Text("Each one adds a tab along the top of the open island.").font(.caption).foregroundStyle(.secondary)
             }
-            Section {
-                Toggle("Mic and camera in use", isOn: $settings.privacyDots)
-                Toggle("New screenshots, ready to drag", isOn: $settings.screenshotShelf)
-                Toggle("USB drives, with Eject", isOn: $settings.driveEject)
-                Toggle("Claude Code approvals", isOn: $settings.agentApprovals)
-            } header: {
-                Text("Live activities")
-            } footer: {
-                Text("These stay on the closed island while they last. Timers and running tasks always show.").font(.caption).foregroundStyle(.secondary)
-            }
         }
     }
 }
 
 // MARK: - Pop-ups
 
-/// A pop-up switch with a button that shows an example on the notch.
+/// A pop-up switch with a button that shows an example on the notch. Switches line up on the right, as elsewhere.
 struct PopupRow: View {
     let title: String
+    var caption: String?
     @Binding var isOn: Bool
     let sample: IslandPreview.Sample
 
     var body: some View {
         HStack {
-            Toggle(title, isOn: $isOn)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let caption { Text(caption).font(.caption).foregroundStyle(.secondary) }
+            }
+            Spacer()
             Button("Show") { IslandPreview.shared.show(sample) }
                 .controlSize(.small)
                 .help("Show an example on the notch")
+            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch)
         }
     }
 }
 
 struct PopupsPane: View {
     @ObservedObject var settings: Settings
+    @State private var trusted = AXIsProcessTrusted()
 
     var body: some View {
         Form {
             Section {
-                PaneIntro(text: "Pop-ups appear on the closed island for a moment when something changes. Press Show to see one on your notch.")
+                Toggle("Mic and camera in use", isOn: $settings.privacyDots)
+                Toggle("New screenshots, ready to drag", isOn: $settings.screenshotShelf)
+                Toggle(isOn: $settings.driveEject) {
+                    Text("USB drives, with Eject")
+                    Text("Same switch as on Home.")
+                }
+                Toggle("Claude Code approvals", isOn: $settings.agentApprovals)
+            } header: {
+                Text("Live activities")
+            } footer: {
+                Text("These stay while they last. Timers and running tasks always show.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("Keys") {
+            Section {
                 PopupRow(title: "Volume", isOn: $settings.showVolumeHUD, sample: .volume)
                 PopupRow(title: "Brightness", isOn: $settings.showBrightnessHUD, sample: .brightness)
                 PopupRow(title: "Keyboard backlight", isOn: $settings.showKeyboardLightHUD, sample: .keyboardLight)
                 PopupRow(title: "Caps Lock", isOn: $settings.showCapsLockHUD, sample: .capsLock)
-                Toggle("Hide Apple's own volume and brightness pop-ups", isOn: $settings.replaceSystemHUD)
+                Toggle("Replace Apple's volume, brightness and keyboard pop-ups", isOn: $settings.replaceSystemHUD)
                     .disabled(!settings.showVolumeHUD && !settings.showBrightnessHUD)
-                if (settings.showCapsLockHUD || settings.replaceSystemHUD) && !AXIsProcessTrusted() {
+                if (settings.showCapsLockHUD || settings.replaceSystemHUD) && !trusted {
                     HStack {
-                        Label("These need Accessibility access.", systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                        Label("Needs Accessibility access to replace Apple's pop-ups and show Caps Lock.", systemImage: "exclamationmark.triangle")
+                            .font(.callout).foregroundStyle(.orange)
                         Spacer()
-                        Button("Allow…") {
-                            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-                            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-                        }
+                        Button("Allow…") { AccessibilityAccess.request() }
                     }
+                }
+            } header: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Pop-ups appear on the closed island for a moment when something changes. Press Show to try one.")
+                        .font(.callout).fontWeight(.regular).foregroundStyle(.secondary).textCase(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Keys")
                 }
             }
             Section("Devices") {
                 PopupRow(title: "AirPods connected", isOn: $settings.showAirPodsHUD, sample: .airPods)
                 PopupRow(title: "Charger plugged in or out", isOn: $settings.chargerHUD, sample: .charger)
                 HStack {
-                    Picker("Say when charged to", selection: $settings.fullChargeLevel) {
+                    Text("Tell me when charged to")
+                    Spacer()
+                    Button("Show") { IslandPreview.shared.show(.charged) }
+                        .controlSize(.small)
+                        .help("Show an example on the notch")
+                    Picker("Tell me when charged to", selection: $settings.fullChargeLevel) {
                         Text("Off").tag(0)
                         ForEach([80, 85, 90, 95, 100], id: \.self) { Text("\($0)%").tag($0) }
                     }
-                    Button("Show") { IslandPreview.shared.show(.charged) }.controlSize(.small)
+                    .labelsHidden().fixedSize()
                 }
             }
             Section("Everything else") {
-                PopupRow(title: "Something copied", isOn: $settings.clipboardHUD, sample: .copied).disabled(!settings.clipboardEnabled)
+                PopupRow(title: "Something copied", caption: settings.clipboardEnabled ? nil : "Turn on Clipboard history in Tabs first.",
+                         isOn: $settings.clipboardHUD, sample: .copied)
+                    .disabled(!settings.clipboardEnabled)
                 PopupRow(title: "Download finished", isOn: $settings.downloadsHUD, sample: .download)
                 PopupRow(title: "Network and VPN changes", isOn: $settings.networkHUD, sample: .network)
                 PopupRow(title: "Focus on or off", isOn: $settings.showFocusHUD, sample: .focus)
             }
         }
+        .trackingAccessibility($trusted)
     }
 }
 
-// MARK: - Developer
+// MARK: - Advanced
 
-struct DeveloperPane: View {
+struct AdvancedPane: View {
     @ObservedObject var settings: Settings
-    @State private var copied = false
-    @State private var copiedHooks = false
+    @State private var confirmSwitches = false
+    @State private var confirmLook = false
     private var cliPath: String { Bundle.main.bundlePath + "/Contents/MacOS/notchctl" }
 
     private var cliInstall: String {
@@ -834,17 +1065,14 @@ struct DeveloperPane: View {
 
     var body: some View {
         Form {
+            UpdatesSection(updater: .shared)
             Section("notchctl") {
                 Text("Lets scripts, CI and coding agents post to the notch: `notchctl run -- make`, `notchctl notify \"Deployed\"`.")
                     .font(.callout).foregroundStyle(.secondary)
                 HStack {
                     Text(cliInstall).font(.system(.caption, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                     Spacer()
-                    Button(copied ? "Copied" : "Copy") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(cliInstall, forType: .string)
-                        copied = true
-                    }
+                    CopyButton(title: "Copy", text: cliInstall)
                 }
             }
             Section("Claude Code") {
@@ -853,29 +1081,35 @@ struct DeveloperPane: View {
                 HStack {
                     Text("Paste into ~/.claude/settings.json (merge with any hooks you already have).").font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button(copiedHooks ? "Copied" : "Copy hooks") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(claudeHooks, forType: .string)
-                        copiedHooks = true
-                    }
+                    CopyButton(title: "Copy hooks", text: claudeHooks)
                 }
             }
             Section("Reset") {
-                Button("Back to the Normal preset") { settings.apply(.normal) }
-                Button("Back to the Midnight theme and default look") {
-                    settings.themeID = Theme.midnight.id
-                    settings.accentHex = ""
-                    settings.fontStyle = .system
-                    settings.islandSize = .regular
-                    settings.motion = .smooth
-                    settings.hoverDelay = 0.12
-                }
-            }
-            Section("About") {
-                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")
-                Link("github.com/kav-sw19/isola", destination: URL(string: "https://github.com/kav-sw19/isola")!)
+                Button("Back to the \(Preset.normal.label) preset") { confirmSwitches = true }
+                Button("Back to the Midnight theme and default look") { confirmLook = true }
             }
         }
+        .confirmationDialog("Reset tabs, pop-ups and activities?", isPresented: $confirmSwitches) {
+            Button("Reset", role: .destructive) { settings.apply(.normal) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("They go back to \(Preset.normal.label). Your look and Home order stay.")
+        }
+        .confirmationDialog("Reset the look?", isPresented: $confirmLook) {
+            Button("Reset", role: .destructive) { resetLook() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Back to Midnight, system font, regular size and smooth motion. Your own themes are kept.")
+        }
+    }
+
+    private func resetLook() {
+        settings.themeID = Theme.midnight.id
+        settings.accentHex = ""
+        settings.fontStyle = .system
+        settings.islandSize = .regular
+        settings.motion = .smooth
+        settings.hoverDelay = 0.12
     }
 }
 
@@ -952,6 +1186,7 @@ struct ShortcutRecorder: View {
 
 /// Where the weather is for (search Open-Meteo's places, or follow the Mac's time zone) and which unit.
 struct WeatherSettings: View {
+    static let anchor = "weather"
     @ObservedObject var settings: Settings
     @State private var query = ""
     @State private var results: [WeatherPlace] = []
@@ -969,6 +1204,7 @@ struct WeatherSettings: View {
                     }
                 }
             }
+            .id(Self.anchor)
             TextField("Search for a city", text: $query)
                 .onChange(of: query) { search() }
             ForEach(results, id: \.self) { place in

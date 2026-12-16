@@ -8,12 +8,20 @@ import SwiftUI
 enum Preset: String, CaseIterable, Identifiable {
     case minimal, normal, advanced, custom
     var id: String { rawValue }
-    var label: String { rawValue.capitalized }
+    /// Shown in Settings; the raw values stay as they were so saved state and `preset:` keep working.
+    var label: String {
+        switch self {
+        case .minimal: "Minimal"
+        case .normal: "Everyday"
+        case .advanced: "Everything"
+        case .custom: "Custom"
+        }
+    }
     var blurb: String {
         switch self {
-        case .minimal: "Music and the volume, brightness, charger and AirPods pop-ups. Nothing else."
-        case .normal: "The everyday set: music, meetings, Shelf, clipboard, downloads and the useful pop-ups."
-        case .advanced: "Everything, including notes, lyrics, screenshots, Shortcuts and coding-agent approvals."
+        case .minimal: "Music, plus volume, brightness, charger and AirPods pop-ups. Nothing else."
+        case .normal: "Adds meetings, Shelf, clipboard, downloads, quick actions, lyrics and more pop-ups."
+        case .advanced: "Everyday, plus Notes, Shortcuts, screenshots on the Shelf and Claude Code approvals."
         case .custom: "Your own mix of switches."
         }
     }

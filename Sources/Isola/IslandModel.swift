@@ -42,6 +42,25 @@ enum Activity: Equatable {
         }
     }
 
+    /// What the pop-up says, so a new message of the same kind crossfades in instead of swapping in place.
+    /// Sliders return "" so the island stays put while a level moves.
+    var contentKey: String {
+        switch self {
+        case .volume, .brightness, .keyboardLight, .timerDone: ""
+        case .capsLock(let on): "\(on)"
+        case .airPods(let info): info.name
+        case .focus(let f): "\(f.active)\(f.name)"
+        case .notify(let n): n.title + (n.subtitle ?? "")
+        case .download(let info): info.url.path
+        case .clipboard(let item): item.id.uuidString
+        case .network(let change): change.title
+        case .charger(let message): message.title
+        case .color(let hex): hex
+        case .screenshot(let shot): shot.url.path
+        case .drive(let drive): drive.url.path
+        }
+    }
+
     /// Same kind of HUD (keeps the island steady while a slider moves).
     var kind: Int {
         switch self {
@@ -130,13 +149,45 @@ final class IslandModel: ObservableObject {
     var islandVisible = false
 
     private var hideWork: DispatchWorkItem?
+    private var hideDeadline: Date?
+    /// Time left on the pop-up while the pointer rests on it.
+    private var pausedRemaining: TimeInterval?
 
     func show(_ activity: Activity, duration: TimeInterval = 1.6) {
         if quiet && !activity.allowedWhenQuiet { return }
         self.activity = activity
+        if pausedRemaining != nil {
+            // The pointer is on the island: the new pop-up waits too.
+            hideWork?.cancel()
+            pausedRemaining = duration
+        } else {
+            scheduleHide(after: duration)
+        }
+    }
+
+    /// The pointer is on a pop-up it can act on (Eject, a screenshot): keep it up.
+    func pauseHide() {
+        guard activity != nil, pausedRemaining == nil, let deadline = hideDeadline else { return }
         hideWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.activity = nil }
+        pausedRemaining = max(0, deadline.timeIntervalSinceNow)
+    }
+
+    /// The pointer left: finish the pop-up's time, with at least a moment to read it.
+    func resumeHide() {
+        guard let remaining = pausedRemaining else { return }
+        pausedRemaining = nil
+        guard activity != nil else { return }
+        scheduleHide(after: max(remaining, 1.2))
+    }
+
+    private func scheduleHide(after duration: TimeInterval) {
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.activity = nil
+            self?.hideDeadline = nil
+        }
         hideWork = work
+        hideDeadline = Date().addingTimeInterval(duration)
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
     }
 }

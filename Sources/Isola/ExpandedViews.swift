@@ -1084,12 +1084,14 @@ struct LevelBar: View {
     var value: Double
     var body: some View {
         GeometryReader { g in
+            // Never narrower than tall, so a low level is a dot rather than a squashed sliver.
+            let fill = value > 0 ? max(g.size.height, g.size.width * min(value, 1)) : 0
             ZStack(alignment: .leading) {
                 Capsule().fill(style.track)
-                Capsule().fill(style.text).frame(width: g.size.width * min(max(value, 0), 1))
+                Capsule().fill(style.text).frame(width: fill)
             }
         }
-        .animation(.easeOut(duration: 0.12), value: value)
+        .animation(Motion.level, value: value)
     }
 }
 
@@ -1098,13 +1100,16 @@ struct ProgressRing: View {
     var progress: Double
     var color: Color
     var lineWidth: CGFloat
+    /// How often `progress` changes; the ring moves linearly across the whole interval instead of stalling.
+    var tick: Double = 0.5
     var body: some View {
+        // Inset so the stroke stays inside the frame.
         ZStack {
-            Circle().stroke(color.opacity(0.22), lineWidth: lineWidth)
-            Circle().trim(from: 0, to: min(max(progress, 0), 1))
+            Circle().inset(by: lineWidth / 2).stroke(color.opacity(0.3), lineWidth: lineWidth)
+            Circle().inset(by: lineWidth / 2).trim(from: 0, to: min(max(progress, 0), 1))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.5), value: progress)
+                .animation(.linear(duration: tick), value: progress)
         }
     }
 }
@@ -1153,23 +1158,29 @@ struct ArtworkView: View {
 }
 
 /// Decorative playback indicator; this does not capture or analyse audio.
+/// Paused, the bars rest as a low waveform; with reduced motion they hold still while playing.
 struct WaveformBars: View {
     @Environment(\.islandStyle) private var style
+    @Environment(\.islandReduceMotion) private var reduceMotion
     var playing: Bool
     var color: Color
     private let phases: [Double] = [0, 1.7, 0.9, 2.6]
     private let speeds: [Double] = [7.1, 9.3, 6.2, 8.4]
+    private let resting: [CGFloat] = [4, 7, 5, 3]
+    private let still: [CGFloat] = [6, 11, 8, 5]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: !playing)) { ctx in
+        let moving = playing && !reduceMotion
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !moving)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             HStack(alignment: .center, spacing: 2.5) {
                 ForEach(0..<4, id: \.self) { i in
-                    Capsule().fill(color)
-                        .frame(width: 3, height: playing ? 4 + 10 * abs(sin(t * speeds[i] / 2 + phases[i])) : 3)
+                    Capsule().fill(playing ? color.opacity(moving ? 1 : 0.7) : style.tertiary)
+                        .frame(width: 3, height: moving ? 4 + 10 * abs(sin(t * speeds[i] / 2 + phases[i])) : playing ? still[i] : resting[i])
                 }
             }
             .frame(maxHeight: .infinity)
+            .animation(Motion.curve(0.3), value: playing)
         }
     }
 }
@@ -1284,15 +1295,15 @@ struct PressScaleStyle: ButtonStyle {
             .onChange(of: configuration.isPressed) { _, pressed in
                 if pressed && Settings.shared.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
             }
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .opacity(configuration.isPressed ? 0.75 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(Motion.press, value: configuration.isPressed)
     }
 }
 
 /// One line that scrolls sideways (once, after a short pause) when it's wider than its space,
-/// instead of being cut off. Reduce Motion shows it shrunk to fit instead.
+/// instead of being cut off. Reduced motion leaves it still.
 struct MarqueeText: View {
+    @Environment(\.islandReduceMotion) private var reduceMotion
     let text: String
     let font: Font
     let color: Color
@@ -1322,7 +1333,7 @@ struct MarqueeText: View {
 
     private func startScroll() {
         let overflow = textWidth - boxWidth
-        guard overflow > 0, !scrolled, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        guard overflow > 0, !scrolled, !reduceMotion, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         // About 40 points a second after a short pause, faster if the next lyric line is close.
         let comfortable = Double(overflow / 40)
         let duration = within.map { min(comfortable, max(0.8, $0 - 1.2)) } ?? comfortable
@@ -1397,7 +1408,7 @@ enum Symbols {
     }
 
     static func airPodsBattery(_ info: AirPodsInfo) -> String {
-        if let l = info.left, let r = info.right { return l == r ? "\(l)%" : "L \(l)%  R \(r)%" }
+        if let l = info.left, let r = info.right { return l == r ? "\(l)%" : "L \(l)% R \(r)%" }
         if let v = info.single ?? info.left ?? info.right { return "\(v)%" }
         return ""
     }

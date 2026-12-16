@@ -195,13 +195,17 @@ final class IslandPanelController {
             collapseWork?.cancel()
             // In full screen the pointer goes to the top edge to reveal the menu bar; don't open on that.
             // Don't open on hover while something under the pointer needs a click (a screenshot, a drive, an approval).
+            let approvalShowing = !state.inbox.approvals.isEmpty && state.settings.agentApprovals
+            // A pop-up that won't open into the island stays up while the pointer is on it.
+            if !state.settings.expandOnHover || model.activity?.holdsHover == true || approvalShowing { model.pauseHide() }
             guard state.settings.expandOnHover, !dragging, !model.quiet, model.activity?.holdsHover != true,
-                  state.inbox.approvals.isEmpty || !state.settings.agentApprovals else { return }
+                  !approvalShowing else { return }
             let work = DispatchWorkItem { [weak self] in self?.model.expanded = true }
             expandWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + state.settings.hoverDelay, execute: work)
         } else {
             expandWork?.cancel()
+            model.resumeHide()
             let work = DispatchWorkItem { [weak self] in
                 // Typing in Notes: stay open until the island loses focus or Esc is pressed.
                 guard let self, !self.model.hovering, !self.panel.isKeyWindow, !self.model.pinned else { return }

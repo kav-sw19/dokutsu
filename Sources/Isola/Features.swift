@@ -235,6 +235,8 @@ struct ApprovalRequest: Identifiable, Equatable {
     var detail: String?
     var source: String?
     var expires: Date
+    /// How long the request had when it arrived, for the island's countdown.
+    var timeout: TimeInterval = 0
     /// The asker's terminal tab, to bring forward.
     var location: TerminalLocation?
 }
@@ -317,7 +319,7 @@ final class TaskInbox: ObservableObject {
             // Off: no answer is written, so notchctl times out quietly and the terminal asks as usual.
             guard approvalsEnabled else { return }
             let request = ApprovalRequest(id: id, title: title, detail: detail, source: source,
-                                          expires: Date().addingTimeInterval(timeout), location: location)
+                                          expires: Date().addingTimeInterval(timeout), timeout: timeout, location: location)
             approvals.removeAll { $0.id == id }
             approvals.append(request)
             NSSound(named: "Tink")?.play()
@@ -413,18 +415,30 @@ final class ShortcutsModel: ObservableObject {
 /// Time-synced lyrics for the current track from lrclib.net: one request per new track, cached for the session.
 final class LyricsModel: ObservableObject {
     @Published private(set) var lines: [LyricLine] = []
+    /// The last track had lyrics and the next one's are still loading: the collapsed island keeps the
+    /// space for them (up to 3 s) instead of narrowing and widening again.
+    @Published private(set) var holdsLyricSpace = false
     private var key: String?
     private var cache: [String: [LyricLine]] = [:]
     private var task: URLSessionDataTask?
+    private var holdWork: DispatchWorkItem?
 
     func update(title: String, artist: String, album: String, duration: Double) {
         let key = "\(artist)|\(title)".lowercased()
         guard key != self.key else { return }
         self.key = key
         task?.cancel()
+        let hadLyrics = !lines.isEmpty || holdsLyricSpace
+        endHold()
         guard !title.isEmpty, !artist.isEmpty else { lines = []; return }
         if let cached = cache[key] { lines = cached; return }
         lines = []
+        if hadLyrics {
+            holdsLyricSpace = true
+            let work = DispatchWorkItem { [weak self] in self?.holdsLyricSpace = false }
+            holdWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
+        }
         var c = URLComponents(string: "https://lrclib.net/api/get")!
         c.queryItems = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
         if !album.isEmpty { c.queryItems?.append(URLQueryItem(name: "album_name", value: album)) }
@@ -434,11 +448,16 @@ final class LyricsModel: ObservableObject {
             guard found == nil, let self else { return }
             var s = URLComponents(string: "https://lrclib.net/api/search")!
             s.queryItems = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
-            self.fetch(s.url!, key: key, completion: nil)
+            self.fetch(s.url!, key: key) { [weak self] found in if found == nil { self?.endHold() } }
         }
     }
 
-    func clear() { key = nil; lines = []; task?.cancel() }
+    func clear() { key = nil; lines = []; task?.cancel(); endHold() }
+
+    private func endHold() {
+        holdWork?.cancel()
+        holdsLyricSpace = false
+    }
 
     /// Debug hook: show these lines for the current track.
     func inject(_ lines: [LyricLine]) { self.lines = lines }
@@ -454,7 +473,7 @@ final class LyricsModel: ObservableObject {
             }
             DispatchQueue.main.async {
                 guard let self, self.key == key else { return }
-                if let parsed { self.cache[key] = parsed; self.lines = parsed }
+                if let parsed { self.cache[key] = parsed; self.lines = parsed; self.endHold() }
                 completion?(parsed)
             }
         }

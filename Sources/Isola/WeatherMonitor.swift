@@ -72,7 +72,7 @@ struct WeatherRow: View {
                 Spacer(minLength: 6)
                 if let rain = r.rainChance, rain >= 20 {
                     Label("\(rain)%", systemImage: "drop.fill").font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(Color.cyan).labelStyle(CompactLabel())
+                        .foregroundStyle(style.isLight ? Color.blue : Color.cyan).labelStyle(CompactLabel())
                 }
                 Text("H \(settings.temperatureUnit.format(r.high))  L \(settings.temperatureUnit.format(r.low))")
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(style.secondary)

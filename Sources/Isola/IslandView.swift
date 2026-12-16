@@ -328,9 +328,15 @@ struct IslandView: View {
         let themed = expanded || !geometry.hasNotch || (look == .theme && showing)
         let outlined = !expanded && geometry.hasNotch && look == .accent && showing
         let style = themed ? settings.style : collapsedStyle
+        // Liquid Glass lets the desktop through, so nothing opaque goes under it except over the camera.
+        let glass = themed && settings.theme.glass && !reduceTransparency
 
         ZStack(alignment: .top) {
-            Color.black
+            Color.black.opacity(glass ? 0 : 1)
+            if glass && geometry.hasNotch {
+                // The camera housing stays black (Floating: the notch shape includes its 6 pt ears).
+                Color.black.frame(width: notch.width + (floating ? 12 : 0), height: notch.height)
+            }
             themeBackground.opacity(themed ? 1 : 0)
                 .mask(CardShape(notch: notch, split: floating ? 1 : 0))
             content(mode, size: size)
@@ -345,10 +351,17 @@ struct IslandView: View {
         // The black shape reveals the content as it grows instead of the content floating over the menu bar.
         .clipShape(shape)
         // Depth while open: a soft semi-transparent shadow lifts it off dark windows (no hard border),
-        // and a faint edge catches the light along the bottom.
+        // and a faint edge catches the light along the bottom. Only the part outside the shape is kept,
+        // so nothing dark shows through a translucent (glass) island.
         .background {
             shape.fill(Color.black)
-                .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                .shadow(color: .black.opacity(style.isLight ? 0.18 : 0.45), radius: style.isLight ? 20 : 18, y: 8)
+                .shadow(color: .black.opacity(style.isLight ? 0.08 : 0), radius: 1, y: 0.5)
+                .mask {
+                    Rectangle().padding(-40)
+                        .overlay(shape.fill(Color.black).blendMode(.destinationOut))
+                        .compositingGroup()
+                }
                 .opacity(expanded ? 1 : 0)
         }
         .overlay {
@@ -387,10 +400,14 @@ struct IslandView: View {
         return s
     }
 
+    private var reduceTransparency: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+
     @ViewBuilder
     private var themeBackground: some View {
         let theme = settings.theme
-        if theme.glass {
+        if theme.glass && reduceTransparency {
+            Color(white: 0.11)
+        } else if theme.glass {
             ZStack { GlassBackground(); theme.background.color }
         } else {
             theme.background.color

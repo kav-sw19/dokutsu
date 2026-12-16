@@ -181,8 +181,10 @@ struct HomeTab: View {
 struct RowBackground: ViewModifier {
     @Environment(\.islandStyle) private var style
     func body(content: Content) -> some View {
-        content.padding(.horizontal, 10).frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(style.surface))
+        content.padding(.horizontal, 10).frame(height: IslandMetrics.row)
+            .background(RoundedRectangle(cornerRadius: IslandMetrics.rowRadius, style: .continuous)
+                .fill(style.surface)
+                .shadow(color: style.rowShadow, radius: 1.5, y: 0.5))
     }
 }
 
@@ -197,7 +199,7 @@ struct UpNextRow: View {
             Text(event.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(style.text).lineLimit(1)
             TimelineView(.periodic(from: .now, by: 15)) { ctx in
                 Text("\(event.start.formatted(date: .omitted, time: .shortened)) · \(Format.until(event.start, now: ctx.date))")
-                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(style.text.opacity(0.55)).lineLimit(1)
+                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(style.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
             if let url = event.joinURL {
@@ -523,7 +525,7 @@ struct RecentDownloadsRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "arrow.down.circle.fill").font(.system(size: 12)).foregroundStyle(.blue)
+            Image(systemName: "arrow.down.circle.fill").font(.system(size: 12)).foregroundStyle(style.secondary)
             ForEach(downloads.recent, id: \.self) { url in
                 DownloadChip(url: url, downloads: downloads, shelf: shelf, truncation: Self.truncation(for: url, among: downloads.recent))
             }
@@ -545,7 +547,7 @@ struct DownloadChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 15, height: 15)
-            Text(url.lastPathComponent).font(.system(size: 11, weight: .medium)).foregroundStyle(style.text.opacity(0.9))
+            Text(url.lastPathComponent).font(.system(size: 11, weight: .medium)).foregroundStyle(style.text)
                 .lineLimit(1).truncationMode(truncation)
         }
         .padding(.horizontal, 7).frame(maxWidth: 156, minHeight: 22)
@@ -786,13 +788,13 @@ struct ShelfTab: View {
         if shelf.items.isEmpty {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                .foregroundStyle(model.dropTargeted ? Color.blue : style.tertiary)
+                .foregroundStyle(model.dropTargeted ? style.accent : style.tertiary)
                 .overlay {
                     VStack(spacing: 4) {
                         Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 20))
                         Text("Drop files on the notch to keep them here").font(.system(size: 11, weight: .medium))
                     }
-                    .foregroundStyle(model.dropTargeted ? Color.blue : style.secondary)
+                    .foregroundStyle(model.dropTargeted ? style.accent : style.secondary)
                 }
                 .frame(height: 92)
         } else {
@@ -804,7 +806,7 @@ struct ShelfTab: View {
                 }
                 .frame(height: 92)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(model.dropTargeted ? Color.blue : Color.clear, lineWidth: 1.5))
+                    .strokeBorder(model.dropTargeted ? style.accent : Color.clear, lineWidth: 1.5))
                 VStack(spacing: 6) {
                     side("dot.radiowaves.left.and.right", "AirDrop") { shelf.airDrop(shelf.items) }
                     side("folder", "Reveal") { shelf.reveal(shelf.items) }
@@ -834,7 +836,7 @@ struct ShelfItem: View {
         VStack(spacing: 4) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 44, height: 44)
             // Wide enough that ordinary names don't break mid-word; long ones shrink a little, then truncate in the middle.
-            Text(url.lastPathComponent).font(.system(size: 10, weight: .medium)).foregroundStyle(style.text.opacity(0.85))
+            Text(url.lastPathComponent).font(.system(size: 10, weight: .medium)).foregroundStyle(style.text)
                 .lineLimit(2).minimumScaleFactor(0.85).truncationMode(.middle).multilineTextAlignment(.center).frame(width: 80)
         }
         .padding(6)
@@ -842,7 +844,7 @@ struct ShelfItem: View {
         .overlay(alignment: .topTrailing) {
             if hover {
                 Button { shelf.remove(url) } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(style.text.opacity(0.8))
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(style.text)
                 }
                 .buttonStyle(.plain)
             }
@@ -978,7 +980,7 @@ struct ClipboardTab: View {
                 Image(systemName: "doc.on.clipboard").font(.system(size: 20))
                 Text("Your last 20 copies appear here. Avoid copying secrets.").font(.system(size: 11, weight: .medium))
             }
-            .foregroundStyle(style.text.opacity(0.5))
+            .foregroundStyle(style.secondary)
             .frame(maxWidth: .infinity).frame(height: 104)
         } else {
             ScrollView(.vertical, showsIndicators: false) {
@@ -1017,7 +1019,7 @@ struct ClipRow: View {
                 Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(style.accent)
             } else {
                 Text(item.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                    .font(.system(size: 10)).foregroundStyle(style.text.opacity(0.4))
+                    .font(.system(size: 10)).foregroundStyle(style.tertiary)
             }
             if let icon = item.sourceIcon { Image(nsImage: icon).resizable().frame(width: 14, height: 14).opacity(0.8) }
         }
@@ -1072,7 +1074,7 @@ struct ClipThumb: View {
                 Image(systemName: "envelope").font(.system(size: 11, weight: .semibold)).foregroundStyle(style.secondary)
             }
         default:
-            Image(systemName: item.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(style.text.opacity(0.7))
+            Image(systemName: item.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(style.secondary)
         }
     }
 }
@@ -1145,7 +1147,7 @@ struct ArtworkView: View {
             } else if let icon {
                 Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit)
             } else {
-                ZStack { style.surface; Image(systemName: "music.note").foregroundStyle(style.text.opacity(0.7)) }
+                ZStack { style.surface; Image(systemName: "music.note").foregroundStyle(style.secondary) }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
@@ -1188,7 +1190,7 @@ struct MusicPlayer: View {
                 .onTapGesture { nowPlaying.openPlayerApp() }
             VStack(alignment: .leading, spacing: 3) {
                 Text(nowPlaying.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(style.text).lineLimit(1)
-                Text(nowPlaying.artist).font(.system(size: 12)).foregroundStyle(style.text.opacity(0.6)).lineLimit(1)
+                Text(nowPlaying.artist).font(.system(size: 12)).foregroundStyle(style.secondary).lineLimit(1)
                 if showLyrics && !lyrics.lines.isEmpty { lyricLine.padding(.top, 3) }
                 progress.padding(.top, 6)
                 controls.padding(.top, 2)
@@ -1236,7 +1238,7 @@ struct MusicPlayer: View {
                     Text(nowPlaying.duration > 0 ? "-" + Format.clock(nowPlaying.duration - elapsed) : "")
                 }
                 .font(.system(size: 10).monospacedDigit())
-                .foregroundStyle(style.text.opacity(0.5))
+                .foregroundStyle(style.secondary)
             }
         }
     }
@@ -1244,7 +1246,7 @@ struct MusicPlayer: View {
     private var controls: some View {
         HStack(spacing: 0) {
             // Shuffle and repeat sit at the edges, dimmed when off, like the Music app.
-            button("shuffle", size: 12, tint: nowPlaying.shuffleOn == true ? style.accent : style.text.opacity(0.55),
+            button("shuffle", size: 12, tint: nowPlaying.shuffleOn == true ? style.accent : style.secondary,
                    help: nowPlaying.shuffleOn == true ? "Shuffle is on" : "Shuffle") { nowPlaying.toggleShuffle() }
             Spacer()
             HStack(spacing: 18) {
@@ -1260,7 +1262,7 @@ struct MusicPlayer: View {
             }
             Spacer()
             button(nowPlaying.repeatMode == .one ? "repeat.1" : "repeat", size: 12,
-                   tint: [.one, .all].contains(nowPlaying.repeatMode) ? style.accent : style.text.opacity(0.55),
+                   tint: [.one, .all].contains(nowPlaying.repeatMode) ? style.accent : style.secondary,
                    help: nowPlaying.repeatMode == .one ? "Repeating this song" : nowPlaying.repeatMode == .all ? "Repeating all" : "Repeat") {
                 nowPlaying.cycleRepeat()
             }
@@ -1342,7 +1344,7 @@ struct ClockPanel: View {
                     .tracking(-0.8)
                     .foregroundStyle(style.text)
                 Text(ctx.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(style.text.opacity(0.6))
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(style.secondary)
                 Spacer()
                 if let focus, focus.active {
                     Label(focus.name, systemImage: focus.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(.purple)

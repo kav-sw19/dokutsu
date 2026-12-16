@@ -281,6 +281,66 @@ function Loop() {
   );
 }
 
+// GitHub social preview (1280×640). Keep text inside the centre-safe area, as sites crop the edges.
+function Social() {
+  const card = (name: string, style: React.CSSProperties) => (
+    <Img
+      src={img(name)}
+      style={{
+        position: 'absolute',
+        width: 600,
+        borderRadius: 26,
+        boxShadow: '0 30px 60px #020a1f99',
+        ...style,
+      }}
+    />
+  );
+  return (
+    <AbsoluteFill style={base}>
+      <Tide time={2} />
+      <AbsoluteFill
+        style={{ background: 'linear-gradient(90deg,#07122bf5 0%,#07122bd0 42%,#07122b20 75%)' }}
+      />
+      {card('shelf', { left: 700, top: 430, transform: 'rotate(4deg)', opacity: 0.95 })}
+      {card('clips', { left: 760, top: 64, transform: 'rotate(-3deg)', opacity: 0.95 })}
+      {card('scene-blossom', { left: 610, top: 196, width: 640 })}
+      <div style={{ ...at(84, 118), width: 560 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+          <Img src={img('icon')} style={{ width: 104 }} />
+          <div style={{ fontSize: 98, fontWeight: 760, letterSpacing: '-.06em' }}>Isola</div>
+        </div>
+        <div
+          style={{
+            fontSize: 50,
+            fontWeight: 680,
+            lineHeight: 1.08,
+            letterSpacing: '-.04em',
+            marginTop: 34,
+          }}
+        >
+          The free, open-source <span style={{ color: mint }}>notch app for Mac.</span>
+        </div>
+        <div
+          style={{
+            fontSize: 25,
+            color: '#c9d8f5',
+            marginTop: 26,
+            lineHeight: 1.4,
+            letterSpacing: '-.01em',
+          }}
+        >
+          Music, files, clipboard, timers, notes and more.<br />No account, no trial, no subscription.
+        </div>
+        <div
+          style={{ fontSize: 22, color: '#8fa6cf', marginTop: 34, fontFamily: 'Menlo, monospace' }}
+        >
+          github.com/kav-sw19/isola
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+}
+
 registerRoot(() => (
   <>
     <Composition
@@ -306,6 +366,14 @@ registerRoot(() => (
       durationInFrames={192}
       width={900}
       height={420}
+    />
+    <Composition
+      id="Social"
+      component={Social}
+      fps={30}
+      durationInFrames={1}
+      width={1280}
+      height={640}
     />
   </>
 ));

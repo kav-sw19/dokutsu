@@ -119,22 +119,83 @@ enum MotionFeel: String, CaseIterable, Identifiable {
     }
 }
 
-/// The resolved look, handed to every view through the environment.
+/// The resolved look, handed to every view through the environment. Views use these tokens, never raw
+/// `text.opacity(…)` or system colours, so every theme (dark, light, glass) stays legible and consistent.
 struct IslandStyle {
     var theme: Theme
     var accent: Color
     var fontDesign: Font.Design
 
-    var text: Color { theme.text.color }
-    var secondary: Color { theme.text.color.opacity(0.6) }
-    var tertiary: Color { theme.text.color.opacity(0.4) }
-    /// Row and chip fill; `hover` for the pointer-over state.
-    var surface: Color { theme.text.color.opacity(theme.text.isLight ? 0.07 : 0.06) }
-    var surfaceHover: Color { theme.text.color.opacity(0.12) }
-    var track: Color { theme.text.color.opacity(0.18) }
     var isLight: Bool { !theme.text.isLight }
+    private var isGlass: Bool { theme.glass }
+
+    var text: Color { theme.text.color }
+    /// Secondary information. Light themes need more opacity for the same contrast (≈ 6:1 on Paper).
+    var secondary: Color { theme.text.color.opacity(isLight ? 0.70 : isGlass ? 0.72 : 0.60) }
+    /// Glyphs, placeholders and disabled things only, never information on its own.
+    var tertiary: Color { theme.text.color.opacity(isLight ? 0.50 : isGlass ? 0.52 : 0.40) }
+    /// Row, field and tray fill. On light themes rows are white and lifted by `rowShadow` instead of tinted.
+    var surface: Color { isLight ? .white : theme.text.color.opacity(isGlass ? 0.10 : 0.07) }
+    var surfaceHover: Color { theme.text.color.opacity(isLight ? 0.06 : 0.12) }
+    /// Control fill at rest and on hover (chips, capsule buttons, segments).
+    var fill: Color { theme.text.color.opacity(isLight ? 0.07 : 0.10) }
+    var fillHover: Color { theme.text.color.opacity(isLight ? 0.11 : 0.16) }
+    /// Level bars, ring tracks and progress backgrounds.
+    var track: Color { theme.text.color.opacity(0.22) }
+    var accentFill: Color { accent.opacity(0.18) }
+    /// A hairline lift for rows on light themes (none on dark, where the fill separates).
+    var rowShadow: Color { isLight ? .black.opacity(0.06) : .clear }
 
     static let standard = IslandStyle(theme: .midnight, accent: Theme.midnight.accent.color, fontDesign: .default)
+}
+
+/// Sizes shared by every island view, so the whole island reads as one system.
+enum IslandMetrics {
+    // Spacing scale: 2 / 4 / 6 / 8 / 12 / 16.
+    /// Visible inset from the island's edge to its content, on every side.
+    static let inset: CGFloat = 12
+    static let homeSpacing: CGFloat = 8
+    static let listSpacing: CGFloat = 4
+    static let belowTabs: CGFloat = 6
+    static let contentBottom: CGFloat = 12
+
+    /// Heights.
+    static let row: CGFloat = 30
+    static let listRow: CGFloat = 28
+    static let field: CGFloat = 28
+    static let control: CGFloat = 24
+    static let segment: CGFloat = 22
+    static let tabButton = CGSize(width: 28, height: 24)
+    static let iconHit: CGFloat = 24
+
+    /// Corner radii. Nested corners stay concentric: island 24 = row 12 + inset 12.
+    static let islandRadius: CGFloat = 24
+    static let rowRadius: CGFloat = 12
+    static let innerRadius: CGFloat = 8
+    static let thumbRadius: CGFloat = 4
+}
+
+/// The type ramp (system font, honouring the chosen design through `.fontDesign`).
+enum IslandType {
+    static let title = Font.system(size: 15, weight: .semibold)
+    static let headline = Font.system(size: 13, weight: .semibold)
+    static let body = Font.system(size: 12)
+    static let bodyEmphasis = Font.system(size: 12, weight: .medium)
+    static let label = Font.system(size: 11, weight: .medium)
+    static let segment = Font.system(size: 11, weight: .semibold)
+    static let caption = Font.system(size: 10).monospacedDigit()
+}
+
+/// Shared timings. One strong ease-out for UI; exits shorter than entrances.
+enum Motion {
+    static let easeOut = (0.23, 1.0, 0.32, 1.0)
+    static func curve(_ duration: Double) -> Animation {
+        .timingCurve(easeOut.0, easeOut.1, easeOut.2, easeOut.3, duration: duration)
+    }
+    static let fade = curve(0.2)
+    static let exit = curve(0.12)
+    static let press = curve(0.16)
+    static let level = curve(0.12)
 }
 
 private struct IslandStyleKey: EnvironmentKey { static let defaultValue = IslandStyle.standard }

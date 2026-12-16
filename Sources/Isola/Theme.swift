@@ -49,6 +49,11 @@ struct Theme: Codable, Hashable, Identifiable {
         Theme(id: "rose", name: "Rosé Pine", background: RGBA(hex: "191724"), text: RGBA(hex: "E0DEF4"), accent: RGBA(hex: "EBBCBA"), builtIn: true),
         Theme(id: "solarized", name: "Solarized", background: RGBA(hex: "002B36"), text: RGBA(hex: "EEE8D5"), accent: RGBA(hex: "B58900"), builtIn: true),
         Theme(id: "forest", name: "Forest", background: RGBA(hex: "0F1A14"), text: RGBA(hex: "E3EFE6"), accent: RGBA(hex: "4ADE80"), builtIn: true),
+        Theme(id: "linen", name: "Linen", background: RGBA(hex: "FBF1DE"), text: RGBA(hex: "39261E"), accent: RGBA(hex: "973D20"), builtIn: true),
+        Theme(id: "seafoam", name: "Seafoam", background: RGBA(hex: "DEF4ED"), text: RGBA(hex: "0B3434"), accent: RGBA(hex: "00615A"), builtIn: true),
+        Theme(id: "ink", name: "Ink Blue", background: RGBA(hex: "091832"), text: RGBA(hex: "EBF4FF"), accent: RGBA(hex: "78CCFF"), builtIn: true),
+        Theme(id: "mulberry", name: "Mulberry", background: RGBA(hex: "30132B"), text: RGBA(hex: "FFF0F8"), accent: RGBA(hex: "FF9FCA"), builtIn: true),
+        Theme(id: "espresso", name: "Espresso", background: RGBA(hex: "291C19"), text: RGBA(hex: "FFF3E4"), accent: RGBA(hex: "F5BF80"), builtIn: true),
     ]
 
     /// Picture themes. `background` is the scene's darkest tone, used while the picture loads and for the
@@ -60,6 +65,12 @@ struct Theme: Codable, Hashable, Identifiable {
         Theme(id: "scene-koi", name: "Koi Pond", background: RGBA(hex: "0A2236"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FF8A3D"), builtIn: true, scene: "koi"),
         Theme(id: "scene-neon", name: "Neon Night", background: RGBA(hex: "120B1C"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FF4FD8"), builtIn: true, scene: "neon"),
         Theme(id: "scene-fox", name: "Autumn Fox", background: RGBA(hex: "1E0F06"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFB347"), builtIn: true, scene: "fox"),
+        Theme(id: "scene-mooncat", name: "Moon Cat", background: RGBA(hex: "111529"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "BDBAFF"), builtIn: true, scene: "mooncat"),
+        Theme(id: "scene-dunes", name: "Sunset Dunes", background: RGBA(hex: "28181D"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFAC6B"), builtIn: true, scene: "dunes"),
+        Theme(id: "scene-jelly", name: "Moon Jelly", background: RGBA(hex: "02122B"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "78E8FF"), builtIn: true, scene: "jelly"),
+        Theme(id: "scene-alpine", name: "Alpine Express", background: RGBA(hex: "0B2122"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFA59C"), builtIn: true, scene: "alpine"),
+        Theme(id: "scene-cafe", name: "Rainy Café", background: RGBA(hex: "20120C"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFC78B"), builtIn: true, scene: "cafe"),
+        Theme(id: "scene-hummingbird", name: "Hummingbird", background: RGBA(hex: "09211B"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "77F5BB"), builtIn: true, scene: "hummingbird"),
     ]
 
     /// The scene picture, loaded once from the app's Resources/Scenes.

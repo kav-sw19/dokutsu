@@ -1,8 +1,8 @@
-# Using Isola
+# Using Dōkutsu
 
-[Installation & compatibility](../README.md#install) · [Customisation](#make-it-yours) · [CLI](#notchctl) · [Claude Code](#claude-code) · [Troubleshooting](#troubleshooting)
+[Installation & compatibility](../README.md#install) · [Customisation](#make-it-yours) · [CLI](#notchctl) · [Claude Code](#claude-code) · [Upgrading from Isola](#upgrading-from-isola) · [Troubleshooting](#troubleshooting)
 
-Hover over or click the top centre of your display, or press **⌃⌥N** from anywhere (change it in Settings → Behaviour). With the keyboard, ← and → switch tabs and Esc closes the island. Click the **pin** next to the cog to keep the island open: you can still switch tabs, and it stays put when the pointer leaves or you click another app. Click the pin again, press Esc or press ⌃⌥N to let it close. Click the cog on the right to open Settings. The menu bar capsule has **Open Island** and **Settings…**, and opening the app again from Applications also opens Settings. The first time you open Isola, Settings opens on Start with a short welcome.
+Hover over or click the top centre of your display, or press **⌃⌥N** from anywhere (change it in Settings → Behaviour). With the keyboard, ← and → switch tabs and Esc closes the island. Click the **pin** next to the cog to keep the island open: you can still switch tabs, and it stays put when the pointer leaves or you click another app. Click the pin again, press Esc or press ⌃⌥N to let it close. Click the cog on the right to open Settings. The menu bar capsule has **Open Island** and **Settings…**, and opening the app again from Applications also opens Settings. The first time you open Dōkutsu, Settings opens on Start with a short welcome.
 
 Not sure where something is? Type in the search field at the top of the Settings sidebar (for example "lyrics", "sleep" or "shortcut"), then click a result to jump to it. Settings has seven sections, each described in the sidebar: **Start**, **Look**, **Home**, **Tabs**, **Pop-ups**, **Behaviour** and **Advanced**. Each part of the island has one place: Home for the first tab, music and the clock; Tabs for the other tabs; Pop-ups for everything on the closed island; Advanced for updates, reset, notchctl and Claude Code. While Settings is in front, the island stays open so changes show on the notch as you make them. **Live preview** along the bottom switches the preview between the open and closed island, or turns it off. On the Pop-ups page, **Show** plays an example of each pop-up.
 
@@ -19,7 +19,7 @@ Not sure where something is? Type in the search field at the top of the Settings
 | **Mirror** | Your camera, mirrored, to check how you look before a call. The camera runs only while this tab is open. Turn it on in Settings → Tabs. |
 
 **Quick actions** on Home:
-- **Stay awake**: stops your Mac going to sleep. Click to turn it on until you turn it off, or use the ▾ for 15 minutes to 4 hours. While it's on, the button reads **Awake** (with the time left) and a cup shows on the closed island. It survives quitting, restarts and updates (a timed one resumes with the time left), and **Settings → Behaviour → Keep the Mac awake from launch** turns it on whenever Isola starts.
+- **Stay awake**: stops your Mac going to sleep. Click to turn it on until you turn it off, or use the ▾ for 15 minutes to 4 hours. While it's on, the button reads **Awake** (with the time left) and a cup shows on the closed island. It survives quitting, restarts and updates (a timed one resumes with the time left), and **Settings → Behaviour → Keep the Mac awake from launch** turns it on whenever Dōkutsu starts.
 - **Mic**: mutes the microphone itself, so apps using that input go quiet on supported devices.
 - **Colour**: the system eyedropper, which copies the hex value.
 - **Output**: switch between speakers, AirPods and monitors.
@@ -82,10 +82,10 @@ Turn on **Weather** in Settings → Home. It shows the temperature now, today's 
 
 ## notchctl
 
-The command-line tool is inside the app. No extra installation is required. With Isola running from Applications, try this in Terminal:
+The command-line tool is inside the app. No extra installation is required. With Dōkutsu running from Applications, try this in Terminal:
 
 ```bash
-alias notchctl='/Applications/Isola.app/Contents/MacOS/notchctl'
+alias notchctl='/Applications/Dokutsu.app/Contents/MacOS/notchctl'
 notchctl notify "Hello from Terminal" --subtitle "Ready" --color green
 notchctl run -- sleep 3
 ```
@@ -100,24 +100,28 @@ notchctl ask "Continue?"         # 0 allow, 1 deny, 2 no answer
 notchctl --help
 ```
 
-Enable **Settings → Pop-ups → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/Isola/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
+Enable **Settings → Pop-ups → Claude Code approvals** to see interactive requests. Messages use local JSON files in `~/Library/Application Support/Dokutsu/inbox`. Replies use the neighbouring `replies` folder. Treat this as a convenience for trusted local programs, not proof of a request’s origin.
 
 ## Claude Code
 
 ![Sample Claude Code permission request with Deny and Allow](images/approvals.png)
 
-1. Put Isola in its permanent location. Enable **Settings → Pop-ups → Claude Code approvals**.
+1. Put Dōkutsu in its permanent location. Enable **Settings → Pop-ups → Claude Code approvals**.
 2. Choose **Settings → Advanced → Copy hooks**. Back up your existing `~/.claude/settings.json` and merge the copied hooks into it. Keep existing entries. The hooks use the bundled executable’s full path, so no PATH change is needed.
 3. Start a new Claude Code session. The island can now show activity, notifications and permission requests. Review the full command in your terminal if the compact view is shortened.
 
 Choose **Deny** or **Allow** on the island. **Terminal** or a 60-second timeout returns the decision to Claude Code.
 
-**Terminal** also brings the exact tab forward in Terminal, iTerm2 or Ghostty, including a tmux pane inside one. Editors and other terminals come to the front as an app. While Claude is working, its row on Home does the same when clicked. Hover over the row to see **Stop**, which presses Esc in that terminal to interrupt the turn (Ghostty, iTerm2 and tmux only). The first time, macOS asks to let Isola control your terminal app (Automation). Remove the added hooks before moving or deleting the app.
+**Terminal** also brings the exact tab forward in Terminal, iTerm2 or Ghostty, including a tmux pane inside one. Editors and other terminals come to the front as an app. While Claude is working, its row on Home does the same when clicked. Hover over the row to see **Stop**, which presses Esc in that terminal to interrupt the turn (Ghostty, iTerm2 and tmux only). The first time, macOS asks to let Dōkutsu control your terminal app (Automation). Remove the added hooks before moving or deleting the app.
+
+## Upgrading from Isola
+
+Dōkutsu was called Isola. The first time the new version opens, it renames itself from Isola.app to Dokutsu.app. It leaves a link at the old Isola.app path and at the old `~/Library/Application Support/Isola` folder, so Claude Code hooks and notchctl links you added before keep working. Settings, notes, pins and the Shelf carry over. If you remove the app later, remove those links too.
 
 ## Troubleshooting
 
 - **Nothing in the Dock?** That’s expected. Look for the menu bar capsule. Check the built-in screen first if you have several displays. Exit full screen, then click at the top centre.
-- **Two volume indicators?** Isola needs Accessibility access to replace Apple's. Click **Allow…** on the welcome card or in Settings → Pop-ups, or check Accessibility under System Settings → Privacy & Security, and turn on the replacement in Settings → Pop-ups. Outputs without software volume controls may leave the keys to macOS.
+- **Two volume indicators?** Dōkutsu needs Accessibility access to replace Apple's. Click **Allow…** on the welcome card or in Settings → Pop-ups, or check Accessibility under System Settings → Privacy & Security, and turn on the replacement in Settings → Pop-ups. Outputs without software volume controls may leave the keys to macOS.
 - **No music or lyrics?** Start playback in an app that publishes Now Playing metadata. Check Settings → Home → Music and clock. Music relies on a private macOS interface, a bundled bridge and the system Perl runtime. macOS updates can break it. Lyrics also need an internet connection and a matching timed track.
 - **No Join button?** Check Calendar access, then the event URL, location and notes for a supported meeting link.
 - **Permissions changed after an update?** An ad-hoc build can be treated as a new app. Recheck only the permissions you want under Privacy & Security.

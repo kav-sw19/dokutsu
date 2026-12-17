@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Parent:** see the root AGENTS.md. This directory contains only public Isola pages.
+**Parent:** see the root AGENTS.md. This directory contains only public Dōkutsu pages.
 
 ## Repository
 
@@ -18,7 +18,7 @@ Use npm from site/: `npm ci --ignore-scripts`, `npm run dev`, `npm run typecheck
 
 ## Conventions
 
-Use the /isola/ base for internal URLs; root-relative paths outside it break project Pages. Use real links with buttonVariants rather than interactive islands. Keep the site usable without JavaScript.
+Use the /dokutsu/ base for internal URLs; root-relative paths outside it break project Pages. Use real links with buttonVariants rather than interactive islands. Keep the site usable without JavaScript.
 
 ## Boundaries
 

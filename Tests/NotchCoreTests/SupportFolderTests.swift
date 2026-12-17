@@ -43,6 +43,22 @@ final class SupportFolderTests: XCTestCase {
         }
     }
 
+    /// Another process makes the move first, so this process's own move throws.
+    private final class RaceLosingFileManager: FileManager {
+        override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+            try FileManager.default.moveItem(at: srcURL, to: dstURL)
+            throw CocoaError(.fileWriteFileExists)
+        }
+    }
+
+    func testLosingAMoveRaceStillUsesDokutsu() throws {
+        try folder("Isola")
+        let result = roots(RaceLosingFileManager())
+        XCTAssertEqual(result?.active.lastPathComponent, "Dokutsu")
+        XCTAssertEqual(read("Dokutsu/inbox/marker.json"), "x")
+        XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
+    }
+
     func testFreshInstallCreatesDokutsu() throws {
         XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu")))
         XCTAssertTrue(SupportFolder.isRealDirectory(url("Dokutsu"), fm))

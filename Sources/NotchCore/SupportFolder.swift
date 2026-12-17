@@ -52,11 +52,16 @@ public enum SupportFolder {
             guard let newestLegacy else { return nil }
             return SupportRoots(active: newestLegacy)
         } else if let newestLegacy {
-            guard (try? fileManager.moveItem(at: newestLegacy, to: target)) != nil,
-                  isRealDirectory(target, fileManager) else {
-                return isRealDirectory(newestLegacy, fileManager) ? SupportRoots(active: newestLegacy) : nil
+            try? fileManager.moveItem(at: newestLegacy, to: target)
+            // Check the result rather than the move: if the app and notchctl migrate at the same moment, the
+            // other process may have made the move, which still leaves a real Dokutsu folder.
+            if isRealDirectory(target, fileManager) {
+                active = target
+            } else if isRealDirectory(newestLegacy, fileManager) {
+                return SupportRoots(active: newestLegacy)
+            } else {
+                return nil
             }
-            active = target
         } else {
             try? fileManager.createDirectory(at: target, withIntermediateDirectories: true)
             guard isRealDirectory(target, fileManager) else { return nil }

@@ -59,8 +59,9 @@ nav, footer { gap:clamp(1.1rem,3vw,2.75rem); color:var(--soft); font-weight:530;
 nav a,footer a,.more { align-content:center; min-height:2.75rem; }
 .hero { text-align:center; padding-top:clamp(2.5rem,5vw,5rem); }
 em { color:var(--primary); font-style:normal; }
-.hero p:not(.caption) { font-size:clamp(1.08rem,.82rem + .75vw,1.38rem); max-width:32em; margin:1.3rem auto 1.8rem; text-wrap:balance; letter-spacing:-.02em; line-height:1.45; }
+.hero p:not(.caption,.kicker) { font-size:clamp(1.08rem,.82rem + .75vw,1.38rem); max-width:32em; margin:1.3rem auto 1.8rem; text-wrap:balance; letter-spacing:-.02em; line-height:1.45; }
 .caption { font-size:.93rem; }
+.reading { margin-top:-.5rem; font-size-adjust:from-font; }
 .actions { justify-content:center; gap:.9rem; }
 .laptop { position:relative; isolation:isolate; margin:clamp(2.25rem,4vw,3.5rem) auto 0;
   border-radius:4% 4% 0 0 / 10% 10% 0 0; border:clamp(.32rem,.84vw,.8rem) solid var(--bezel); border-bottom:0; outline:3px solid var(--metal);
@@ -94,7 +95,7 @@ video { width:100%; border-radius:var(--radius); box-shadow:var(--shadow); }
 .prose li { margin-bottom:.7rem; padding-left:.4rem; }
 code,kbd { font-size:1rem; background:var(--mist); padding:.1rem .34rem; border-radius:.32rem; color:var(--foreground); overflow-wrap:anywhere; }
 footer { border-top:1px solid var(--edge); gap:.25rem 1.25rem; }
-footer strong { margin-right:auto; }
+.maker { margin-right:auto; }
 @media(max-width:65rem) {
   .menubar span:nth-child(4), .menubar svg:nth-last-child(2) { display:none; }
   .menubar { gap:.7em; }
@@ -105,13 +106,13 @@ footer strong { margin-right:auto; }
   .player { width:80%; left:10%; }
   .landscape { aspect-ratio:1.75; object-fit:cover; }
   .hero { padding-top:1.75rem; }
-  footer strong { width:100%; }
+  .maker { width:100%; }
 }
 @media(max-width:31rem) {
   .actions { flex-direction:column; gap:.7rem; }
   .actions a { width:min(100%,16rem); }
   .hero h1 { font-size:clamp(2.5rem,1rem + 8vw,3.5rem); }
-  .hero p:not(.caption) { text-wrap:pretty; }
+  .hero p:not(.caption,.kicker) { text-wrap:pretty; }
   .caption { font-size:.83rem; }
   .tiles article { padding:1rem; }
   .art { margin-bottom:1.35rem; }

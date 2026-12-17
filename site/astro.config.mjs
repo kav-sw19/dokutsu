@@ -7,7 +7,7 @@ import react from "@astrojs/react"
 // https://astro.build/config
 export default defineConfig({
   site: "https://kav-sw19.github.io",
-  base: "/isola",
+  base: "/dokutsu",
   trailingSlash: "always",
   vite: {
     plugins: [tailwindcss()],

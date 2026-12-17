@@ -32,7 +32,7 @@ const share = new URL(root + "share.jpg", Astro.site)
     <meta property="og:image" content={share} />
     <meta
       property="og:image:alt"
-      content="Isola for Mac with the Cherry Blossom player, clipboard history and file Shelf"
+      content="Dōkutsu for Mac with the Cherry Blossom player, clipboard history and file Shelf"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="sitemap" href={root + "sitemap.xml"} />
@@ -45,7 +45,7 @@ const share = new URL(root + "share.jpg", Astro.site)
     <header class="wrap">
       <a class="brand" href={root}>
         <img src={root + "icon.png"} alt="" width="48" height="48" />
-        Isola
+        Dōkutsu
       </a>
       <nav aria-label="Main">
         <a href={root + "#features"}>Features</a>
@@ -63,7 +63,9 @@ const share = new URL(root + "share.jpg", Astro.site)
       <slot />
     </main>
     <footer class="wrap">
-      <strong>Isola by kav-sw19</strong>
+      <span class="maker">
+        <strong>Dōkutsu</strong> · Formerly Isola
+      </span>
       <a href={root + "compare/"}>Compare notch apps</a>
       <a href={repo + "#permissions--privacy"}>Privacy</a>
       <a href={release}>Releases</a>

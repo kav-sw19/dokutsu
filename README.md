@@ -51,7 +51,9 @@ Notch apps such as NotchNook, Alcove, DynamicLake and Canopy are good, but they 
 **Prefer Homebrew?**
 
 ```bash
-brew install --cask kav-sw19/tap/dokutsu
+brew tap kav-sw19/tap
+brew trust --cask kav-sw19/tap/dokutsu   # Homebrew 7 asks before loading casks from other taps
+brew install --cask dokutsu
 ```
 
 **Updates:** Dōkutsu checks for new versions once a day and offers to install them. Turn this off, or check now, in **Settings → Advanced → Updates**. No Terminal, Xcode or paid developer account is needed.

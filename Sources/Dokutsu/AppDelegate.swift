@@ -233,9 +233,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// `defaults write com.kav.isola debugHooks -bool true`, then write a command to the file named by
-    /// `debugCommandFile` (default /tmp/isola-debug). See README for the commands.
+    /// `debugCommandFile` (default /tmp/dokutsu-debug). See README for the commands.
     private func installDebugHooks() {
-        let path = UserDefaults.standard.string(forKey: "debugCommandFile") ?? "/tmp/isola-debug"
+        let path = UserDefaults.standard.string(forKey: "debugCommandFile") ?? "/tmp/dokutsu-debug"
         debugTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self, let raw = try? String(contentsOfFile: path, encoding: .utf8) else { return }
             try? FileManager.default.removeItem(atPath: path)
@@ -257,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "stopwatch": state.stopwatch.toggle()
         case "stopwatch-reset": state.stopwatch.reset()
         case "drive-hud": model.show(.drive(DriveInfo(url: URL(fileURLWithPath: "/Volumes/SANDISK"), name: "SANDISK")), duration: 4)
-        case "drives": state.drives.refresh(); NSLog("Isola drives %@", state.drives.drives.map(\.name).joined(separator: ", "))
+        case "drives": state.drives.refresh(); NSLog("Dokutsu drives %@", state.drives.drives.map(\.name).joined(separator: ", "))
         case "airpods": model.show(.airPods(AirPodsInfo(name: "AirPods Pro", left: 80, right: 75, caseLevel: 60, single: nil, isHeadphones: false)), duration: 4)
         case "focus": model.show(.focus(FocusState(active: true, name: "Work", symbol: "briefcase.fill")), duration: 4)
         case "brightness": model.show(.brightness(level: 0.6), duration: 4)
@@ -274,12 +274,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "awake": state.quick.keepAwake(for: 3600)
         case "awake-forever": state.quick.keepAwake(for: nil)
         case "awake-off": state.quick.stopAwake()
-        case "mic": state.quick.toggleMic(); NSLog("Isola mic muted=%d", state.quick.micMuted ? 1 : 0)
+        case "mic": state.quick.toggleMic(); NSLog("Dokutsu mic muted=%d", state.quick.micMuted ? 1 : 0)
         case let c where c.hasPrefix("color:"):
             let hex = String(c.dropFirst(6))
             state.clipboard.recordOwn(text: hex, sourceIcon: NSImage(systemSymbolName: "eyedropper.halffull", accessibilityDescription: nil))
             model.show(.color(hex), duration: 4)
-        case "outputs": state.quick.refreshOutputs(); NSLog("Isola outputs %@ current %d", state.quick.outputs.map(\.name).joined(separator: ", "), state.quick.currentOutput)
+        case "outputs": state.quick.refreshOutputs(); NSLog("Dokutsu outputs %@ current %d", state.quick.outputs.map(\.name).joined(separator: ", "), state.quick.currentOutput)
         case let c where c.hasPrefix("settings:"): settingsWindow.show(pane: SettingsPane(rawValue: String(c.dropFirst(9))))
         case "settings-close": settingsWindow.close()
         case let c where c.hasPrefix("settings-search:"): settingsWindow.show(); SettingsNavigation.shared.query = String(c.dropFirst(16))
@@ -291,8 +291,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "downloads-tuck":
             let d = UserDefaults.standard
             withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { d.set(!d.bool(forKey: "recentDownloadsTucked"), forKey: "recentDownloadsTucked") }
-        case "focus-task": if let loc = state.inbox.tasks.last?.location { TerminalFocus.focus(loc) } else { NSLog("Isola: no task location") }
-        case "task-where": NSLog("Isola task-where %@", String(describing: state.inbox.tasks.last?.location))
+        case "focus-task": if let loc = state.inbox.tasks.last?.location { TerminalFocus.focus(loc) } else { NSLog("Dokutsu: no task location") }
+        case "task-where": NSLog("Dokutsu task-where %@", String(describing: state.inbox.tasks.last?.location))
         case "check-updates": Updater.shared.checkNow()
         case let c where c.hasPrefix("theme:"): settings.themeID = String(c.dropFirst(6))
         case let c where c.hasPrefix("style:"): if let st = ExpandedStyle(rawValue: String(c.dropFirst(6))) { settings.expandedStyle = st }
@@ -304,13 +304,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "charger-out": model.show(.charger(ChargerRules.message(for: ChargerState(onAC: false, percent: 64, charging: false, charged: false))), duration: 3)
         case "charger-full": model.show(.charger(ChargerRules.fullMessage(level: 80)), duration: 3)
         case let c where c.hasPrefix("clip-pin"): if let first = state.clipboard.recent.first { state.clipboard.togglePin(first) }
-        case "charger-state": NSLog("Isola charger %@", String(describing: ChargerMonitor.read()))
-        case "size": NSLog("Isola size %.0f %.0f expanded=%d", model.islandSize.width, model.islandSize.height, model.expanded ? 1 : 0)
+        case "charger-state": NSLog("Dokutsu charger %@", String(describing: ChargerMonitor.read()))
+        case "size": NSLog("Dokutsu size %.0f %.0f expanded=%d", model.islandSize.width, model.islandSize.height, model.expanded ? 1 : 0)
         case "net-offline": network.simulate(NetState(online: false, medium: .none, vpn: false))
         case "net-online": network.simulate(NetState(online: true, medium: .wifi, vpn: false))
         case "net-vpn": network.simulate(NetState(online: true, medium: .wifi, vpn: true))
-        case "net-state": NSLog("Isola: network state \(String(describing: network.state))")
-        default: NSLog("Isola: unknown debug command \(command)")
+        case "net-state": NSLog("Dokutsu: network state \(String(describing: network.state))")
+        default: NSLog("Dokutsu: unknown debug command \(command)")
         }
     }
 }

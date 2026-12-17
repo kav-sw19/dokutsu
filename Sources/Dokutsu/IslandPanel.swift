@@ -54,7 +54,7 @@ final class IslandPanelController {
             else if self.panel.isKeyWindow { self.panel.resignKey() }
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
-            if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("Isola: panel resigned key; front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?") key=\(NSApp.keyWindow?.title ?? "none")") }
+            if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("Dokutsu: panel resigned key; front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?") key=\(NSApp.keyWindow?.title ?? "none")") }
             guard let self, !self.model.hovering, self.model.expanded, !self.model.heldOpen else { return }
             self.model.expanded = false
             self.model.tab = .home
@@ -107,7 +107,7 @@ final class IslandPanelController {
         panel.ignoresMouseEvents = false
         panel.allowsKey = true
         panel.makeKeyAndOrderFront(nil)
-        if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("Isola: keyboard open, key=\(panel.isKeyWindow)") }
+        if UserDefaults.standard.bool(forKey: "debugHooks") { NSLog("Dokutsu: keyboard open, key=\(panel.isKeyWindow)") }
     }
 
     private func close() {
@@ -137,7 +137,7 @@ final class IslandPanelController {
         let input = ScrollInput(dx: e.scrollingDeltaX, dy: e.scrollingDeltaY, precise: e.hasPreciseScrollingDeltas,
                                 inverted: e.isDirectionInvertedFromDevice, phase: phase)
         let action = scroll.handle(input)
-        if UserDefaults.standard.bool(forKey: "debugHooks"), let action { NSLog("Isola: scroll action \(action)") }
+        if UserDefaults.standard.bool(forKey: "debugHooks"), let action { NSLog("Dokutsu: scroll action \(action)") }
         if UserDefaults.standard.bool(forKey: "dryRunGestures"), action == .next || action == .previous { return }
         switch action {
         case .volume(let delta):

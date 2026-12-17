@@ -77,7 +77,7 @@ enum IslandMode: Equatable {
 private struct IslandReduceMotionKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
-    /// Reduce Motion in System Settings, or Isola's own "Reduced" motion: fewer and gentler animations.
+    /// Reduce Motion in System Settings, or Dōkutsu's own "Reduced" motion: fewer and gentler animations.
     var islandReduceMotion: Bool {
         get { self[IslandReduceMotionKey.self] }
         set { self[IslandReduceMotionKey.self] = newValue }
@@ -367,7 +367,7 @@ struct IslandView: View {
             case .color(let hex): fit(left: Wing.lead + text(hex, 12, .medium, mono: true), right: text("Copied", 12, .medium), min: 100)
             case .screenshot: 150
             case .drive(let drive): fit(left: Wing.lead + text(drive.name, 12, .medium), right: 76, min: 110)
-            case .updateReady(let version): fit(left: Wing.lead + text("Isola \(version) is ready", 12, .medium), right: 76, min: 120)
+            case .updateReady(let version): fit(left: Wing.lead + text("Dōkutsu \(version) is ready", 12, .medium), right: 76, min: 120)
             case .capsLock: 80
             default: 84
             }
@@ -915,7 +915,7 @@ struct IslandView: View {
             }
         case .updateReady(let version):
             wings(size) {
-                lead("Isola \(version) is ready") { symbol("arrow.down.circle.fill", style.accent) }
+                lead("Dōkutsu \(version) is ready") { symbol("arrow.down.circle.fill", style.accent) }
             } right: {
                 Button { Updater.shared.showUpdate() } label: { Text("Update") }
                     .buttonStyle(CapsuleButtonStyle(kind: .accent))

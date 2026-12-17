@@ -248,15 +248,13 @@ struct RunningTask: Identifiable, Equatable {
     var location: TerminalLocation?
 }
 
-/// `notchctl` drops one JSON file per message into ~/Library/Application Support/Isola/inbox.
+/// `notchctl` drops one JSON file per message into ~/Library/Application Support/Dokutsu/inbox.
 final class TaskInbox: ObservableObject {
     @Published private(set) var tasks: [RunningTask] = []
     @Published private(set) var approvals: [ApprovalRequest] = []
     var approvalsEnabled = true
 
-    static var replies: URL {
-        directory.deletingLastPathComponent().appendingPathComponent("replies", isDirectory: true)
-    }
+    static var replies: URL { SupportFolder.replies(in: support) }
 
     /// Writes the answer where the waiting `notchctl` picks it up. `nil` means "ask in the terminal".
     func answer(_ request: ApprovalRequest, allow: Bool?) {
@@ -272,10 +270,8 @@ final class TaskInbox: ObservableObject {
     private var source: DispatchSourceFileSystemObject?
     private var sweep: Timer?
 
-    static var directory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Isola/inbox", isDirectory: true)
-    }
+    static var directory: URL { SupportFolder.inbox(in: support) }
+    private static var support: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
     func start() {
         let dir = Self.directory
@@ -409,7 +405,7 @@ final class LyricsModel: ObservableObject {
 
     private func fetch(_ url: URL, key: String, completion: (([LyricLine]?) -> Void)?) {
         var request = URLRequest(url: url, timeoutInterval: 8)
-        request.setValue("Isola (https://github.com/kav-sw19/isola)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Dokutsu (https://github.com/kav-sw19/dokutsu)", forHTTPHeaderField: "User-Agent")
         task = URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
             var parsed: [LyricLine]?
             if let data, (response as? HTTPURLResponse)?.statusCode == 200, let json = try? JSONSerialization.jsonObject(with: data) {

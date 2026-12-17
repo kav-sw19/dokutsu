@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "Isola",
+    name: "Dokutsu",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "Isola", targets: ["Isola"]),
+        .executable(name: "Dokutsu", targets: ["Dokutsu"]),
         .executable(name: "notchctl", targets: ["notchctl"]),
         // Loaded inside /usr/bin/perl to reach MediaRemote.
         .library(name: "NIMediaBridge", type: .dynamic, targets: ["NIMediaBridge"]),
@@ -16,9 +16,9 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "Isola",
+            name: "Dokutsu",
             dependencies: ["NotchCore", .product(name: "Sparkle", package: "Sparkle")],
-            path: "Sources/Isola",
+            path: "Sources/Dokutsu",
             linkerSettings: [
                 .linkedFramework("IOBluetooth"),
                 .linkedFramework("IOKit"),
@@ -35,7 +35,7 @@ let package = Package(
         // Pure logic with no AppKit, so it can be unit tested.
         .target(name: "NotchCore", path: "Sources/NotchCore"),
         .testTarget(name: "NotchCoreTests", dependencies: ["NotchCore"], path: "Tests/NotchCoreTests"),
-        .testTarget(name: "IsolaTests", dependencies: ["Isola"]),
+        .testTarget(name: "DokutsuTests", dependencies: ["Dokutsu"]),
         .target(
             name: "NIMediaBridge",
             path: "Sources/NIMediaBridge",

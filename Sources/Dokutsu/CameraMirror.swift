@@ -13,7 +13,7 @@ final class CameraMirror: ObservableObject {
     let session = AVCaptureSession()
     /// Shared by every Mirror view; moved between them rather than recreated.
     let previewLayer: AVCaptureVideoPreviewLayer
-    private let queue = DispatchQueue(label: "isola.mirror")
+    private let queue = DispatchQueue(label: "dokutsu.mirror")
     // Touched only on `queue`.
     private var configured = false
     private var wantRunning = false

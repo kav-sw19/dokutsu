@@ -58,8 +58,8 @@ final class InboxMessageTests: XCTestCase {
 
 final class ApprovalTests: XCTestCase {
     func testAskAndCancelMessages() {
-        let ask = InboxMessage.parse(Data(#"{"type":"ask","id":"a1","title":"Run: npm test","source":"Claude · isola","timeout":9999}"#.utf8))
-        XCTAssertEqual(ask, .ask(id: "a1", title: "Run: npm test", detail: nil, source: "Claude · isola", timeout: 600))
+        let ask = InboxMessage.parse(Data(#"{"type":"ask","id":"a1","title":"Run: npm test","source":"Claude · dokutsu","timeout":9999}"#.utf8))
+        XCTAssertEqual(ask, .ask(id: "a1", title: "Run: npm test", detail: nil, source: "Claude · dokutsu", timeout: 600))
         XCTAssertEqual(InboxMessage.parse(Data(#"{"type":"cancel","id":"a1"}"#.utf8)), .cancel(id: "a1"))
         XCTAssertNil(InboxMessage.parse(Data(#"{"type":"ask","id":"a1"}"#.utf8)))
     }

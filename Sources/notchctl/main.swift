@@ -17,13 +17,30 @@ usage:
 
 
 let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-let inbox = SupportFolder.inbox(in: support)
+
+/// Set by `activeRoot()` on first use.
+nonisolated(unsafe) var resolvedRoot: URL?
+
+/// The folder this run delivers to and waits in, from the same decision the app makes. Also migrates, as the
+/// app does at launch, so a post made before the app's first launch after the rename doesn't create an empty
+/// Dokutsu folder and strand the old one. Exits when there is no safe folder rather than write anywhere else.
+func activeRoot() -> URL {
+    if let resolvedRoot { return resolvedRoot }
+    guard let roots = SupportFolder.migrate(in: support) else {
+        unsafeFolder("no usable folder: \(support.appendingPathComponent(SupportFolder.name).path) is not a directory")
+    }
+    resolvedRoot = roots.active
+    return roots.active
+}
+
+func unsafeFolder(_ message: String) -> Never {
+    FileHandle.standardError.write("notchctl: \(message)\n".data(using: .utf8)!)
+    exit(73) // EX_CANTCREAT
+}
 
 func post(_ message: [String: Any]) {
-    // Also done by the app at launch. Doing it here too means a post made before the app's first launch
-    // after the rename doesn't create an empty Dokutsu folder and strand the old one.
-    SupportFolder.migrate(in: support)
-    try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+    let root = activeRoot()
+    guard let inbox = SupportFolder.inbox(of: root) else { unsafeFolder("\(root.path)/inbox is not a directory") }
     guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
     let name = String(format: "%.6f-%@", Date().timeIntervalSince1970, UUID().uuidString)
     let tmp = inbox.appendingPathComponent(".\(name).tmp")
@@ -37,8 +54,6 @@ func post(_ message: [String: Any]) {
 
 /// Set from the signal handler; the wait loop sees it and withdraws the question.
 nonisolated(unsafe) var interrupted: sig_atomic_t = 0
-
-let replies = SupportFolder.replies(in: support)
 
 /// The terminal this was run from: the tty of the nearest ancestor that has one (hooks run with pipes,
 /// not the tty, so look up the tree), plus the terminal app and tmux pane from the environment.
@@ -83,6 +98,8 @@ func ask(title: String, detail: String?, source: String?, timeout: Double) -> St
     if let callerLocation { msg["where"] = callerLocation.json }
     if let detail { msg["detail"] = detail }
     if let source { msg["source"] = source }
+    let root = activeRoot()
+    guard let replies = SupportFolder.replies(of: root) else { unsafeFolder("\(root.path)/replies is not a directory") }
     signal(SIGINT) { _ in interrupted = 1 }
     signal(SIGTERM) { _ in interrupted = 1 }
     post(msg)

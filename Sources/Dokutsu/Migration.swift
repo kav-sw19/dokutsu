@@ -12,6 +12,9 @@ enum Migration {
     private static let doneKey = "migratedFromNotchIsland"
     /// Set before a renamed app relaunches when it was a login item, so the new copy registers itself again.
     private static let reregisterLoginItemKey = "reregisterLoginItemAfterRename"
+    /// Launches that tried and failed to re-register; after `reregisterLoginItemMaxAttempts` it gives up.
+    private static let reregisterLoginItemAttemptsKey = "reregisterLoginItemAttempts"
+    private static let reregisterLoginItemMaxAttempts = 3
 
     static func run() {
         renameOldBundle()
@@ -45,6 +48,7 @@ enum Migration {
         guard BundleRename.move(current, to: target) else { return }
         if wasLoginItem {
             UserDefaults.standard.set(true, forKey: reregisterLoginItemKey)
+            UserDefaults.standard.removeObject(forKey: reregisterLoginItemAttemptsKey)
             UserDefaults.standard.synchronize() // exit(0) follows straight away
         }
         // The running copy keeps working from its open files; open the renamed one and quit this.
@@ -60,8 +64,23 @@ enum Migration {
     private static func reregisterLoginItem() {
         let defaults = UserDefaults.standard
         guard defaults.bool(forKey: reregisterLoginItemKey) else { return }
-        defaults.removeObject(forKey: reregisterLoginItemKey)
-        do { try SMAppService.mainApp.register() }
-        catch { NSLog("Dokutsu: re-registering launch at login after the rename failed: \(error)") }
+        let attempts = defaults.integer(forKey: reregisterLoginItemAttemptsKey) + 1
+        let registered: Bool
+        do {
+            try SMAppService.mainApp.register()
+            registered = true
+        } catch {
+            let status = SMAppService.mainApp.status
+            registered = status == .enabled || status == .requiresApproval
+            if !registered {
+                NSLog("Dokutsu: re-registering launch at login after the rename failed (attempt \(attempts) of \(reregisterLoginItemMaxAttempts)): \(error)")
+            }
+        }
+        if registered || attempts >= reregisterLoginItemMaxAttempts {
+            defaults.removeObject(forKey: reregisterLoginItemKey)
+            defaults.removeObject(forKey: reregisterLoginItemAttemptsKey)
+        } else {
+            defaults.set(attempts, forKey: reregisterLoginItemAttemptsKey)
+        }
     }
 }

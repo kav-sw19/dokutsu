@@ -1,45 +1,93 @@
 import Foundation
 
+/// The folders `SupportFolder.migrate(in:)` settled on. Every URL is a real directory (not a symlink) directly
+/// inside ~/Library/Application Support.
+public struct SupportRoots: Equatable {
+    /// Where notchctl delivers and waits for replies, and where the app reads.
+    public var active: URL
+    /// Older folders that pre-rename notchctl copies may still write to: the app reads their inboxes too and
+    /// writes approval answers into their replies folders.
+    public var legacy: [URL]
+
+    public init(active: URL, legacy: [URL] = []) {
+        self.active = active
+        self.legacy = legacy
+    }
+
+    public var all: [URL] { [active] + legacy }
+}
+
 /// ~/Library/Application Support/Dokutsu holds notchctl's inbox and replies. The app was called Isola before,
 /// and NotchIsland before that, so an upgraded Mac may still have one of those folders.
 public enum SupportFolder {
     public static let name = "Dokutsu"
-    /// Older names, the most recent first. The first one found is moved to `name`.
+    /// Older names, the most recent first. The first one that is a real directory is moved to `name`.
     public static let legacyNames = ["Isola", "NotchIsland"]
-    /// Left as a link to `name` so notchctl copies and scripts from before the rename still deliver.
+    /// Left as a link to `name` so notchctl copies and scripts from before the rename still deliver. When it
+    /// is a real directory next to a real `name`, it is read as a legacy root.
     public static let compatibilityLinkName = "Isola"
 
-    /// The folder inside `support` (~/Library/Application Support) after `migrate(in:)`.
-    public static func url(in support: URL) -> URL {
-        support.appendingPathComponent(name, isDirectory: true)
-    }
-
-    public static func inbox(in support: URL) -> URL {
-        url(in: support).appendingPathComponent("inbox", isDirectory: true)
-    }
-
-    public static func replies(in support: URL) -> URL {
-        url(in: support).appendingPathComponent("replies", isDirectory: true)
-    }
-
-    /// Moves the newest legacy folder to `name` if `name` doesn't exist yet, then links `compatibilityLinkName`
-    /// to it when nothing is at that path. Never replaces anything, so it is safe to run on every launch and
-    /// from every notchctl call, and it finishes the job on a later run if an earlier one was interrupted.
+    /// Decides the folder the app and notchctl use, moving or creating it where that is safe:
+    /// - `name` is a real directory: it is active, and a real `compatibilityLinkName` directory beside it is a
+    ///   legacy root (an old notchctl recreated it, or both existed before).
+    /// - Nothing is at `name`: the newest real legacy directory is moved there and `name` is active. If that
+    ///   move fails, the legacy directory stays active and `name` is not created. With no legacy directory,
+    ///   `name` is created.
+    /// - Something other than a real directory is at `name` (a symlink, a file): it is left alone and never
+    ///   followed; the newest real legacy directory is active instead, if there is one.
+    /// Returns nil when no real directory can be used. Links `compatibilityLinkName` to `name` when nothing is
+    /// at that path. Never replaces or deletes anything, so it is safe to run on every launch and from every
+    /// notchctl call, and it finishes the job on a later run if an earlier one was interrupted.
     @discardableResult
-    public static func migrate(in support: URL, fileManager: FileManager = .default) -> URL {
-        let target = url(in: support)
-        if !entryExists(target, fileManager) {
-            for legacy in legacyNames {
-                let source = support.appendingPathComponent(legacy, isDirectory: true)
-                guard isRealDirectory(source, fileManager) else { continue }
-                if (try? fileManager.moveItem(at: source, to: target)) != nil { break }
+    public static func migrate(in support: URL, fileManager: FileManager = .default) -> SupportRoots? {
+        let target = support.appendingPathComponent(name, isDirectory: true)
+        let newestLegacy = legacyNames.lazy
+            .map { support.appendingPathComponent($0, isDirectory: true) }
+            .first { isRealDirectory($0, fileManager) }
+
+        let active: URL
+        if isRealDirectory(target, fileManager) {
+            active = target
+        } else if entryExists(target, fileManager) {
+            guard let newestLegacy else { return nil }
+            return SupportRoots(active: newestLegacy)
+        } else if let newestLegacy {
+            guard (try? fileManager.moveItem(at: newestLegacy, to: target)) != nil,
+                  isRealDirectory(target, fileManager) else {
+                return isRealDirectory(newestLegacy, fileManager) ? SupportRoots(active: newestLegacy) : nil
             }
+            active = target
+        } else {
+            try? fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+            guard isRealDirectory(target, fileManager) else { return nil }
+            active = target
         }
+
         let link = support.appendingPathComponent(compatibilityLinkName, isDirectory: true)
-        if isRealDirectory(target, fileManager), !entryExists(link, fileManager) {
+        if !entryExists(link, fileManager) {
             try? fileManager.createSymbolicLink(atPath: link.path, withDestinationPath: name)
         }
-        return target
+        let legacy = isRealDirectory(link, fileManager) ? [link] : []
+        return SupportRoots(active: active, legacy: legacy)
+    }
+
+    /// `root`'s inbox, created if missing. Nil if `root` or the inbox is anything but a real directory.
+    public static func inbox(of root: URL, fileManager: FileManager = .default) -> URL? {
+        realSubdirectory("inbox", of: root, fileManager)
+    }
+
+    /// `root`'s replies folder, created if missing. Nil if `root` or the folder is anything but a real directory.
+    public static func replies(of root: URL, fileManager: FileManager = .default) -> URL? {
+        realSubdirectory("replies", of: root, fileManager)
+    }
+
+    private static func realSubdirectory(_ component: String, of root: URL, _ fileManager: FileManager) -> URL? {
+        guard isRealDirectory(root, fileManager) else { return nil }
+        let dir = root.appendingPathComponent(component, isDirectory: true)
+        if !entryExists(dir, fileManager) {
+            try? fileManager.createDirectory(at: dir, withIntermediateDirectories: false)
+        }
+        return isRealDirectory(dir, fileManager) ? dir : nil
     }
 
     /// Something is at `url`, including a symlink whose destination is missing.

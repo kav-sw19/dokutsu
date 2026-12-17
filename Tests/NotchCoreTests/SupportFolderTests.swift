@@ -28,15 +28,30 @@ final class SupportFolderTests: XCTestCase {
         try? fm.destinationOfSymbolicLink(atPath: support.appendingPathComponent(name).path)
     }
 
-    func testFreshInstallChangesNothing() {
-        let result = SupportFolder.migrate(in: support)
-        XCTAssertEqual(result.lastPathComponent, "Dokutsu")
-        XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path), [])
+    private func url(_ name: String) -> URL {
+        support.appendingPathComponent(name, isDirectory: true)
+    }
+
+    private func roots(_ fileManager: FileManager = .default) -> SupportRoots? {
+        SupportFolder.migrate(in: support, fileManager: fileManager)
+    }
+
+    /// Fails every move, as when the old folder is busy or the volume refuses the rename.
+    private final class MoveFailingFileManager: FileManager {
+        override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+    }
+
+    func testFreshInstallCreatesDokutsu() throws {
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu")))
+        XCTAssertTrue(SupportFolder.isRealDirectory(url("Dokutsu"), fm))
+        XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
     }
 
     func testIsolaFolderMovesAndLeavesALink() throws {
         try folder("Isola", contents: "isola")
-        SupportFolder.migrate(in: support)
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu")))
         XCTAssertEqual(read("Dokutsu/inbox/marker.json"), "isola")
         XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
         // Older notchctl copies write through the link into the new folder.
@@ -46,10 +61,10 @@ final class SupportFolderTests: XCTestCase {
 
     func testNotchIslandFolderMovesWhenIsolaIsAbsent() throws {
         try folder("NotchIsland", contents: "notchisland")
-        SupportFolder.migrate(in: support)
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu")))
         XCTAssertEqual(read("Dokutsu/inbox/marker.json"), "notchisland")
         XCTAssertNil(linkDestination("NotchIsland"))
-        XCTAssertFalse(fm.fileExists(atPath: support.appendingPathComponent("NotchIsland").path))
+        XCTAssertFalse(fm.fileExists(atPath: url("NotchIsland").path))
         XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
     }
 
@@ -61,37 +76,94 @@ final class SupportFolderTests: XCTestCase {
         XCTAssertEqual(read("NotchIsland/inbox/marker.json"), "notchisland")
     }
 
-    func testExistingDokutsuIsNeverOverwritten() throws {
+    func testBothRealFoldersKeepDokutsuActiveAndReadIsolaAsLegacy() throws {
         try folder("Dokutsu", contents: "new")
         try folder("Isola", contents: "isola")
-        SupportFolder.migrate(in: support)
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu"), legacy: [url("Isola")]))
         XCTAssertEqual(read("Dokutsu/inbox/marker.json"), "new")
         XCTAssertEqual(read("Isola/inbox/marker.json"), "isola")
         XCTAssertNil(linkDestination("Isola"))
     }
 
-    func testDanglingDokutsuLinkIsNotReplaced() throws {
-        try fm.createSymbolicLink(atPath: support.appendingPathComponent("Dokutsu").path, withDestinationPath: "missing")
+    func testIsolaRecreatedAfterTheMoveBecomesLegacy() throws {
         try folder("Isola", contents: "isola")
         SupportFolder.migrate(in: support)
+        // An old notchctl recreating Isola/inbox between the move and the link.
+        try fm.removeItem(at: url("Isola"))
+        try folder("Isola", file: "inbox/late.json", contents: "late")
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu"), legacy: [url("Isola")]))
+        XCTAssertEqual(read("Isola/inbox/late.json"), "late")
+    }
+
+    func testFailedMoveKeepsTheLegacyFolderActive() throws {
+        try folder("Isola", contents: "isola")
+        XCTAssertEqual(roots(MoveFailingFileManager()), SupportRoots(active: url("Isola")))
+        XCTAssertFalse(SupportFolder.entryExists(url("Dokutsu"), fm))
+        XCTAssertEqual(read("Isola/inbox/marker.json"), "isola")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path), ["Isola"])
+    }
+
+    func testDokutsuLinkToAnotherFolderIsNeverFollowed() throws {
+        try folder("Unrelated", file: "precious.json", contents: "keep")
+        try folder("Unrelated", file: "inbox/precious.json", contents: "keep")
+        try fm.createSymbolicLink(atPath: url("Dokutsu").path, withDestinationPath: url("Unrelated").path)
+        XCTAssertNil(roots())
+        XCTAssertNil(roots())
+        XCTAssertEqual(linkDestination("Dokutsu"), url("Unrelated").path)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: url("Unrelated").path).sorted(), ["inbox", "precious.json"])
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: url("Unrelated/inbox").path), ["precious.json"])
+        XCTAssertEqual(read("Unrelated/inbox/precious.json"), "keep")
+        XCTAssertFalse(SupportFolder.entryExists(url("Isola"), fm))
+    }
+
+    func testDokutsuLinkFallsBackToARealLegacyFolder() throws {
+        try folder("Unrelated", file: "inbox/precious.json", contents: "keep")
+        try fm.createSymbolicLink(atPath: url("Dokutsu").path, withDestinationPath: url("Unrelated").path)
+        try folder("Isola", contents: "isola")
+        XCTAssertEqual(roots(), SupportRoots(active: url("Isola")))
+        XCTAssertEqual(linkDestination("Dokutsu"), url("Unrelated").path)
+        XCTAssertEqual(read("Isola/inbox/marker.json"), "isola")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: url("Unrelated/inbox").path), ["precious.json"])
+    }
+
+    func testDokutsuFileIsRefused() throws {
+        try "x".write(to: url("Dokutsu"), atomically: true, encoding: .utf8)
+        XCTAssertNil(roots())
+        XCTAssertEqual(read("Dokutsu"), "x")
+    }
+
+    func testDanglingDokutsuLinkIsNotReplaced() throws {
+        try fm.createSymbolicLink(atPath: url("Dokutsu").path, withDestinationPath: "missing")
+        try folder("Isola", contents: "isola")
+        XCTAssertEqual(roots(), SupportRoots(active: url("Isola")))
         XCTAssertEqual(linkDestination("Dokutsu"), "missing")
         XCTAssertEqual(read("Isola/inbox/marker.json"), "isola")
     }
 
     func testLegacyLinkIsNotMoved() throws {
         try folder("Elsewhere", contents: "elsewhere")
-        try fm.createSymbolicLink(atPath: support.appendingPathComponent("Isola").path, withDestinationPath: "Elsewhere")
-        SupportFolder.migrate(in: support)
-        XCTAssertFalse(fm.fileExists(atPath: support.appendingPathComponent("Dokutsu").path))
+        try fm.createSymbolicLink(atPath: url("Isola").path, withDestinationPath: "Elsewhere")
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu")))
         XCTAssertEqual(linkDestination("Isola"), "Elsewhere")
+        XCTAssertEqual(read("Elsewhere/inbox/marker.json"), "elsewhere")
     }
 
     func testRunningAgainIsHarmless() throws {
         try folder("Isola", contents: "isola")
-        SupportFolder.migrate(in: support)
-        SupportFolder.migrate(in: support)
+        let first = roots()
+        XCTAssertEqual(roots(), first)
+        XCTAssertEqual(roots(), SupportRoots(active: url("Dokutsu")))
         XCTAssertEqual(read("Dokutsu/inbox/marker.json"), "isola")
         XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path).sorted(), ["Dokutsu", "Isola"])
+    }
+
+    func testRunningAgainWithBothRealFoldersIsHarmless() throws {
+        try folder("Dokutsu", contents: "new")
+        try folder("Isola", contents: "isola")
+        let expected = SupportRoots(active: url("Dokutsu"), legacy: [url("Isola")])
+        XCTAssertEqual(roots(), expected)
+        XCTAssertEqual(roots(), expected)
         XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path).sorted(), ["Dokutsu", "Isola"])
     }
 
@@ -102,8 +174,31 @@ final class SupportFolderTests: XCTestCase {
         XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
     }
 
-    func testInboxAndRepliesLiveInDokutsu() {
-        XCTAssertEqual(SupportFolder.inbox(in: support).path, support.appendingPathComponent("Dokutsu/inbox").path)
-        XCTAssertEqual(SupportFolder.replies(in: support).path, support.appendingPathComponent("Dokutsu/replies").path)
+    func testInboxAndRepliesAreCreatedInsideTheRoot() throws {
+        let root = try XCTUnwrap(roots()).active
+        XCTAssertEqual(SupportFolder.inbox(of: root)?.path, url("Dokutsu/inbox").path)
+        XCTAssertEqual(SupportFolder.replies(of: root)?.path, url("Dokutsu/replies").path)
+        XCTAssertTrue(SupportFolder.isRealDirectory(url("Dokutsu/inbox"), fm))
+        XCTAssertTrue(SupportFolder.isRealDirectory(url("Dokutsu/replies"), fm))
+    }
+
+    func testInboxOrRepliesLinkIsRejected() throws {
+        try folder("Unrelated", file: "precious.json", contents: "keep")
+        try fm.createDirectory(at: url("Dokutsu"), withIntermediateDirectories: false)
+        try fm.createSymbolicLink(atPath: url("Dokutsu/inbox").path, withDestinationPath: url("Unrelated").path)
+        try fm.createSymbolicLink(atPath: url("Dokutsu/replies").path, withDestinationPath: url("Unrelated").path)
+        let root = try XCTUnwrap(roots()).active
+        XCTAssertNil(SupportFolder.inbox(of: root))
+        XCTAssertNil(SupportFolder.replies(of: root))
+        XCTAssertEqual(linkDestination("Dokutsu/inbox"), url("Unrelated").path)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: url("Unrelated").path), ["precious.json"])
+    }
+
+    func testInboxOfALinkedRootIsRejected() throws {
+        try folder("Unrelated", file: "inbox/precious.json", contents: "keep")
+        try fm.createSymbolicLink(atPath: url("Dokutsu").path, withDestinationPath: url("Unrelated").path)
+        XCTAssertNil(SupportFolder.inbox(of: url("Dokutsu")))
+        XCTAssertNil(SupportFolder.replies(of: url("Dokutsu")))
+        XCTAssertFalse(fm.fileExists(atPath: url("Unrelated/replies").path))
     }
 }

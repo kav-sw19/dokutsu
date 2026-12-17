@@ -248,51 +248,66 @@ struct RunningTask: Identifiable, Equatable {
     var location: TerminalLocation?
 }
 
-/// `notchctl` drops one JSON file per message into ~/Library/Application Support/Dokutsu/inbox.
+/// `notchctl` drops one JSON file per message into the inbox of the folder `SupportFolder.migrate(in:)` picks
+/// (~/Library/Application Support/Dokutsu/inbox, or a legacy folder's inbox).
 final class TaskInbox: ObservableObject {
     @Published private(set) var tasks: [RunningTask] = []
     @Published private(set) var approvals: [ApprovalRequest] = []
     var approvalsEnabled = true
 
-    static var replies: URL { SupportFolder.replies(in: support) }
+    /// Nil until `start()`, and stays nil when there is no safe folder: then nothing is read or written.
+    private var roots: SupportRoots?
 
-    /// Writes the answer where the waiting `notchctl` picks it up. `nil` means "ask in the terminal".
+    /// Writes the answer where the waiting `notchctl` picks it up: every root's replies folder, so an old
+    /// notchctl waiting in a legacy folder hears it too. `nil` means "ask in the terminal".
     func answer(_ request: ApprovalRequest, allow: Bool?) {
         approvals.removeAll { $0.id == request.id }
-        let dir = Self.replies
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let decision = allow.map { $0 ? "allow" : "deny" } ?? "terminal"
-        let tmp = dir.appendingPathComponent(".\(request.id).tmp")
-        guard let data = try? JSONSerialization.data(withJSONObject: ["decision": decision]), (try? data.write(to: tmp)) != nil else { return }
-        try? FileManager.default.moveItem(at: tmp, to: dir.appendingPathComponent("\(request.id).json"))
+        guard let data = try? JSONSerialization.data(withJSONObject: ["decision": decision]) else { return }
+        for root in roots?.all ?? [] {
+            guard let dir = SupportFolder.replies(of: root) else { continue }
+            let tmp = dir.appendingPathComponent(".\(request.id).tmp")
+            guard (try? data.write(to: tmp)) != nil else { continue }
+            try? FileManager.default.moveItem(at: tmp, to: dir.appendingPathComponent("\(request.id).json"))
+        }
     }
     var onNotify: ((NotifyInfo, TimeInterval) -> Void)?
-    private var source: DispatchSourceFileSystemObject?
+    private var sources: [DispatchSourceFileSystemObject] = []
     private var sweep: Timer?
 
-    static var directory: URL { SupportFolder.inbox(in: support) }
     private static var support: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
     func start() {
-        let dir = Self.directory
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let fd = open(dir.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
-        src.setEventHandler { [weak self] in self?.drain() }
-        src.setCancelHandler { close(fd) }
-        src.resume()
-        source = src
-        drain()
+        guard let roots = SupportFolder.migrate(in: Self.support) else {
+            NSLog("Dokutsu: no safe notchctl folder in \(Self.support.path); not reading the inbox")
+            return
+        }
+        self.roots = roots
+        for root in roots.all {
+            guard let dir = SupportFolder.inbox(of: root) else {
+                NSLog("Dokutsu: \(root.path)/inbox is not a folder; not reading it")
+                continue
+            }
+            let fd = open(dir.path, O_EVTONLY)
+            guard fd >= 0 else { continue }
+            let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+            src.setEventHandler { [weak self] in self?.drain(root) }
+            src.setCancelHandler { close(fd) }
+            src.resume()
+            sources.append(src)
+            drain(root)
+        }
         // Forget tasks whose `done` never arrived.
         sweep = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             self?.tasks.removeAll { Date().timeIntervalSince($0.started) > 6 * 3600 }
         }
     }
 
-    private func drain() {
-        let dir = Self.directory
-        guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
+    /// Handles and deletes the messages in `root`'s inbox, checked again each time so a folder swapped for a
+    /// symlink since `start()` is never followed.
+    private func drain(_ root: URL) {
+        guard let dir = SupportFolder.inbox(of: root),
+              let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
         let messages = files.filter { $0.pathExtension == "json" && !$0.lastPathComponent.hasPrefix(".") }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         for file in messages {

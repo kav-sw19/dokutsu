@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16324f"/><stop offset=".55" stop-color="#0d1f36"/><stop offset="1" stop-color="#081322"/></linearGradient>
+ <radialGradient id="glow" cx="512" cy="760" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b8fff4"/><stop offset=".28" stop-color="#5ee6d8"/><stop offset=".7" stop-color="#1b8fa6"/><stop offset="1" stop-color="#0f4b6b"/></radialGradient>
+ <radialGradient id="halo" cx="512" cy="700" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ee6d8" stop-opacity=".45"/><stop offset="1" stop-color="#5ee6d8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25466a"/><stop offset="1" stop-color="#132a45"/></linearGradient>
+ <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+ <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<g clip-path="url(#sq)">
+ <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+ <rect x="100" y="100" width="824" height="824" fill="url(#halo)"/>
+ <path d="M100 924 V520 C210 430 300 330 512 318 C724 330 814 430 924 520 V924 Z" fill="url(#rock)"/>
+ <path d="M300 924 V650 C300 520 395 430 512 430 C629 430 724 520 724 650 V924 Z" fill="#5ee6d8" opacity=".55" filter="url(#blur)"/>
+ <path d="M318 924 V655 C318 535 405 452 512 452 C619 452 706 535 706 655 V924 Z" fill="url(#glow)"/>
+ <rect x="372" y="226" width="280" height="22" rx="11" fill="#5ee6d8"/>
+ <path d="M100 924 V870 H924 V924 Z" fill="#081322" opacity=".55"/>
+</g>
+<rect x="100.5" y="100.5" width="823" height="823" rx="186" fill="none" stroke="#ffffff" stroke-opacity=".12"/>
+</svg>

@@ -1,24 +1,26 @@
 <div align="center">
 
-<a href="https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4"><img src="docs/images/isola.webp" width="100%" alt="Isola’s music player cycling through picture themes. Watch the 60-second Mac demo."></a>
+<a href="https://github.com/kav-sw19/dokutsu/releases/latest/download/Dokutsu.mp4"><img src="docs/images/dokutsu.webp" width="100%" alt="Dōkutsu’s music player cycling through picture themes. Watch the 60-second Mac demo."></a>
 
-# Isola
+# Dōkutsu
 
-### The free, open-source notch app for Mac.
+### A little cave at the top of your Mac.
 
-**The tools you’d pay for in a notch app, plus a few you won’t find elsewhere, free.** Music, meetings, files, clipboard, timers, notes and system pop-ups, right where you’re already looking.
+<sub>Dōkutsu (洞窟) is Japanese for cave, said doh-koo-tsoo. Formerly Isola.</sub>
 
-[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ Watch the 60s demo**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)　 · 　[**Website**](https://kav-sw19.github.io/isola/)
+The free, open-source notch app for Mac. **The tools you’d pay for in a notch app, plus a few you won’t find elsewhere, free.** Music, meetings, files, clipboard, timers, notes and system pop-ups, right where you’re already looking.
+
+[**Download for Mac ↓**](https://github.com/kav-sw19/dokutsu/releases/latest/download/Dokutsu.dmg)　 · 　[**▶ Watch the 60s demo**](https://github.com/kav-sw19/dokutsu/releases/latest/download/Dokutsu.mp4)　 · 　[**User guide**](docs/Guide.md)　 · 　[**Website**](https://kav-sw19.github.io/dokutsu/)
 
 macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · 　No account or subscription
 
 </div>
 
-## Why Isola?
+## Why Dōkutsu?
 
-Notch apps such as NotchNook, Alcove, DynamicLake and Canopy are good, but they cost around $10–20 a licence, cap how many Macs you can use, and give you a 2–3 day trial to decide. Isola is free, for good.
+Notch apps such as NotchNook, Alcove, DynamicLake and Canopy are good, but they cost around $10–20 a licence, cap how many Macs you can use, and give you a 2–3 day trial to decide. Dōkutsu is free, for good.
 
-| | **Isola** | Typical paid notch app |
+| | **Dōkutsu** | Typical paid notch app |
 | :--- | :---: | :---: |
 | Price | **Free, forever** | About $10–20 one-time, or a monthly plan |
 | Macs per licence | **Unlimited** | 2–3 |
@@ -39,20 +41,22 @@ Notch apps such as NotchNook, Alcove, DynamicLake and Canopy are good, but they 
 
 ## Install
 
-1. [Download **Isola.dmg**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg), open it and drag **Isola** to **Applications**. Eject the disk image.
-2. Open **Isola** from Applications. There’s no Dock icon. The first time, Settings opens on **Start** with a short welcome, and the island stays open above it so you see every change as you make it. Later, **hover over the top centre of your screen** or click there to open the island, and click the **cog on the right** for Settings.
+1. [Download **Dokutsu.dmg**](https://github.com/kav-sw19/dokutsu/releases/latest/download/Dokutsu.dmg), open it and drag **Dōkutsu** to **Applications**. Eject the disk image.
+2. Open **Dōkutsu** from Applications. There’s no Dock icon. The first time, Settings opens on **Start** with a short welcome, and the island stays open above it so you see every change as you make it. Later, **hover over the top centre of your screen** or click there to open the island, and click the **cog on the right** for Settings.
 3. Pick **Minimal** for music and a few indicators, **Everyday** for everyday tools, or **Everything** for Notes, screenshots and Claude Code. Turn on **Launch at login** if you want it there after a restart.
 
 > [!IMPORTANT]
-> Isola is signed with its own certificate but **not notarised by Apple**, because notarisation needs a paid Apple developer account. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/isola/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
+> Dōkutsu is signed with its own certificate but **not notarised by Apple**, because notarisation needs a paid Apple developer account. If macOS can’t verify the developer, check the [release and checksum](https://github.com/kav-sw19/dokutsu/releases/latest) first. If you trust the app, use **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. Don’t disable Gatekeeper. You can also [build from source](docs/Development.md).
 
 **Prefer Homebrew?**
 
 ```bash
-brew install --cask kav-sw19/tap/isola
+brew install --cask kav-sw19/tap/dokutsu
 ```
 
-**Updates:** Isola checks for new versions once a day and offers to install them. Turn this off, or check now, in **Settings → Advanced → Updates**. No Terminal, Xcode or paid developer account is needed.
+**Updates:** Dōkutsu checks for new versions once a day and offers to install them. Turn this off, or check now, in **Settings → Advanced → Updates**. No Terminal, Xcode or paid developer account is needed.
+
+**Upgrading from Isola?** The first time the new version opens, it renames itself to Dokutsu.app and leaves a link at the old Isola.app and support-folder paths, so existing Claude Code hooks and notchctl links keep working. Settings, notes, pins and the Shelf carry over. [More in the guide](docs/Guide.md#upgrading-from-isola).
 
 ## Will it work on my Mac?
 
@@ -110,4 +114,4 @@ Use it at home or work, modify it and redistribute it under the [MIT licence](LI
 
 **Contributions are welcome.** Bug fixes, features, docs and testing on Intel Macs all help. Small changes don’t need permission first; for bigger ones, open an issue to agree the approach. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-[Contribute](CONTRIBUTING.md) · [Build from source](docs/Development.md) · [Troubleshoot](docs/Guide.md#troubleshooting) · [Report a bug](https://github.com/kav-sw19/isola/issues/new) · [All releases](https://github.com/kav-sw19/isola/releases)
+[Contribute](CONTRIBUTING.md) · [Build from source](docs/Development.md) · [Troubleshoot](docs/Guide.md#troubleshooting) · [Report a bug](https://github.com/kav-sw19/dokutsu/issues/new) · [All releases](https://github.com/kav-sw19/dokutsu/releases)

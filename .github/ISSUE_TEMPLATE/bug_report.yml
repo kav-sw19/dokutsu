@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Isola isn't working as it should.
+description: Something in Dōkutsu isn't working as it should.
 labels: [bug]
 body:
   - type: markdown
@@ -26,7 +26,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Isola version
+      label: Dōkutsu version
       description: Settings → Advanced, or the release you downloaded.
       placeholder: "0.7.2"
     validations:

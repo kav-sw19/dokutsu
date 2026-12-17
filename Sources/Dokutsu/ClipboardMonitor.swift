@@ -124,7 +124,7 @@ final class ClipboardMonitor: ObservableObject {
     /// Clears the recent items; pins survive.
     func clear() { items = pinned }
 
-    /// Something Isola itself copies (the colour picker): written here so it isn't mistaken
+    /// Something Dōkutsu itself copies (the colour picker): written here so it isn't mistaken
     /// for a copy from whichever app happens to be in front.
     func recordOwn(text: String, sourceIcon: NSImage?) {
         pasteboard.clearContents()

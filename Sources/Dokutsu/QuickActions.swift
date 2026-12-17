@@ -37,7 +37,7 @@ final class QuickActions: ObservableObject {
     /// Keeps the display and Mac awake for `duration` seconds, or until turned off when nil.
     func keepAwake(for duration: TimeInterval?) {
         releaseAssertion()
-        let reason = "Isola Keep Awake" as CFString
+        let reason = "Dōkutsu Keep Awake" as CFString
         guard IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleDisplaySleep as CFString,
                                           IOPMAssertionLevel(kIOPMAssertionLevelOn), reason, &assertion) == kIOReturnSuccess else { return }
         awakeUntil = duration.map { Date().addingTimeInterval($0) } ?? .distantFuture
@@ -53,10 +53,10 @@ final class QuickActions: ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.savedKey)
     }
 
-    /// Isola is quitting (or updating): let go of the assertion but remember the session.
+    /// Dōkutsu is quitting (or updating): let go of the assertion but remember the session.
     func suspendAwakeForQuit() { releaseAssertion() }
 
-    /// At launch: pick up a session that was running when Isola last quit (a timed one with its time left),
+    /// At launch: pick up a session that was running when Dōkutsu last quit (a timed one with its time left),
     /// or start one if "Keep the Mac awake from launch" is on.
     func restoreAwake(alwaysOnLaunch: Bool) {
         if let saved = UserDefaults.standard.object(forKey: Self.savedKey) as? Double {
@@ -102,7 +102,7 @@ final class QuickActions: ObservableObject {
         let device = Self.defaultDevice(kAudioHardwarePropertyDefaultInputDevice)
         var settable: DarwinBoolean = false
         guard AudioObjectIsPropertySettable(device, &Self.inputMute, &settable) == noErr, settable.boolValue else {
-            NSLog("Isola: the current microphone can't be muted by software")
+            NSLog("Dokutsu: the current microphone can't be muted by software")
             return
         }
         var value: UInt32 = micMuted ? 0 : 1

@@ -20,7 +20,7 @@ final class SettingsWindowController {
             // Only the minimum comes from SwiftUI, so the window can be resized freely above it.
             host.sizingOptions = [.minSize]
             let w = NSWindow(contentViewController: host)
-            w.title = "Isola"
+            w.title = "Dōkutsu"
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
@@ -380,11 +380,11 @@ struct WelcomeCard: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: "capsule.tophalf.filled").font(.system(size: 28)).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Welcome to Isola").font(.title3.weight(.semibold))
+                Text("Welcome to Dōkutsu").font(.title3.weight(.semibold))
                 Text(introduction).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if settings.replaceSystemHUD && !trusted {
                     HStack {
-                        Text("To replace Apple's volume and brightness pop-ups, Isola needs Accessibility access.")
+                        Text("To replace Apple's volume and brightness pop-ups, Dōkutsu needs Accessibility access.")
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Allow…") { AccessibilityAccess.request() }.controlSize(.small)
@@ -457,6 +457,10 @@ struct UpdatesSection: View {
 
     var body: some View {
         Section {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Dōkutsu").font(.headline)
+                Text("洞窟 · Japanese for cave").font(.caption).foregroundStyle(.secondary)
+            }
             Toggle("Check for updates automatically", isOn: $updater.automaticChecks)
             Toggle("Download and install them in the background", isOn: $updater.automaticDownloads)
                 .disabled(!updater.automaticChecks)
@@ -468,7 +472,7 @@ struct UpdatesSection: View {
                     Text("Last checked \(last.formatted(.relative(presentation: .named)))")
                 }
             }
-            Link("github.com/kav-sw19/isola", destination: URL(string: "https://github.com/kav-sw19/isola")!)
+            Link("github.com/kav-sw19/dokutsu", destination: URL(string: "https://github.com/kav-sw19/dokutsu")!)
         } header: { SearchAnchor("Updates") }
     }
 }
@@ -508,7 +512,7 @@ struct BehaviourPane: View {
                 }
                 Toggle(isOn: $settings.keepAwakeOnLaunch) {
                     Text("Keep the Mac awake from launch")
-                    Text("Turns on Keep Awake whenever Isola starts. A session that's on when Isola quits or updates comes back by itself either way.")
+                    Text("Turns on Keep Awake whenever Dōkutsu starts. A session that's on when Dōkutsu quits or updates comes back by itself either way.")
                 }
                 Toggle("Trackpad haptics on island buttons", isOn: $settings.haptics)
             } header: { SearchAnchor("While you work") }
@@ -1110,7 +1114,8 @@ struct AdvancedPane: View {
     @ObservedObject var settings: Settings
     @State private var confirmSwitches = false
     @State private var confirmLook = false
-    private var cliPath: String { Bundle.main.bundlePath + "/Contents/MacOS/notchctl" }
+    /// Resolved, so a copy opened through the Isola.app link left by the rename shows the Dokutsu.app path.
+    private var cliPath: String { Bundle.main.bundleURL.resolvingSymlinksInPath().path + "/Contents/MacOS/notchctl" }
 
     private var cliInstall: String {
         let path = cliPath.replacingOccurrences(of: "'", with: "'\\''")
@@ -1322,7 +1327,7 @@ struct WeatherSettings: View {
 
 
 /// Liquid Glass can only be see-through when macOS allows transparency. With Reduce Transparency on, every
-/// material is drawn solid (Isola included), so say so instead of leaving the glass theme looking broken.
+/// material is drawn solid (Dōkutsu included), so say so instead of leaving the glass theme looking broken.
 struct GlassTransparencyNote: View {
     @State private var reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
 

@@ -56,7 +56,7 @@ final class NowPlaying: ObservableObject {
     func start() {
         wantRunning = true
         guard process == nil, let paths = bridgePaths else {
-            if bridgePaths == nil { NSLog("Isola: media bridge not found") }
+            if bridgePaths == nil { NSLog("Dokutsu: media bridge not found") }
             return
         }
         let p = Process()
@@ -83,7 +83,7 @@ final class NowPlaying: ObservableObject {
             try p.run()
             process = p
         } catch {
-            NSLog("Isola: cannot start media bridge: \(error)")
+            NSLog("Dokutsu: cannot start media bridge: \(error)")
         }
     }
 

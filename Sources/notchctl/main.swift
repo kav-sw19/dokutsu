@@ -1,8 +1,9 @@
 import Foundation
 import NotchCore
 
-// notchctl: post to Isola from scripts, CI and coding agents.
 let usage = """
+notchctl posts to Dōkutsu's notch from scripts, CI and coding agents.
+
 usage:
   notchctl notify TITLE [--subtitle TEXT] [--symbol SF_SYMBOL] [--color green|red|orange|yellow|blue|purple|pink|cyan|white] [--duration SECONDS]
   notchctl start ID [TITLE]        show a running task (spinner + elapsed time)
@@ -15,10 +16,13 @@ usage:
 """
 
 
-let inbox = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("Isola/inbox", isDirectory: true)
+let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+let inbox = SupportFolder.inbox(in: support)
 
 func post(_ message: [String: Any]) {
+    // Also done by the app at launch. Doing it here too means a post made before the app's first launch
+    // after the rename doesn't create an empty Dokutsu folder and strand the old one.
+    SupportFolder.migrate(in: support)
     try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
     guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
     let name = String(format: "%.6f-%@", Date().timeIntervalSince1970, UUID().uuidString)
@@ -34,7 +38,7 @@ func post(_ message: [String: Any]) {
 /// Set from the signal handler; the wait loop sees it and withdraws the question.
 nonisolated(unsafe) var interrupted: sig_atomic_t = 0
 
-let replies = inbox.deletingLastPathComponent().appendingPathComponent("replies", isDirectory: true)
+let replies = SupportFolder.replies(in: support)
 
 /// The terminal this was run from: the tty of the nearest ancestor that has one (hooks run with pipes,
 /// not the tty, so look up the tree), plus the terminal app and tmux pane from the environment.

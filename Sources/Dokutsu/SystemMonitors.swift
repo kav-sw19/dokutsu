@@ -108,7 +108,7 @@ final class VolumeMonitor {
 }
 
 /// Caps Lock from the global flagsChanged event; no polling. macOS only delivers it once
-/// Isola is allowed under Privacy & Security → Accessibility.
+/// Dōkutsu is allowed under Privacy & Security → Accessibility.
 final class CapsLockMonitor {
     var onChange: ((Bool) -> Void)?
     private var monitor: Any?
@@ -118,7 +118,7 @@ final class CapsLockMonitor {
 
     func start() {
         guard monitor == nil else { return }
-        NSLog("Isola: Caps Lock monitor, accessibility trusted = \(AXIsProcessTrusted())")
+        NSLog("Dokutsu: Caps Lock monitor, accessibility trusted = \(AXIsProcessTrusted())")
         monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             guard let self else { return }
             let now = event.modifierFlags.contains(.capsLock)
@@ -201,7 +201,7 @@ final class AirPodsMonitor: NSObject, CBCentralManagerDelegate {
         switch CBManager.authorization {
         case .allowedAlways: register()
         case .notDetermined: central = CBCentralManager(delegate: self, queue: DispatchQueue.global(qos: .utility))
-        default: NSLog("Isola: Bluetooth permission denied; AirPods HUD off")
+        default: NSLog("Dokutsu: Bluetooth permission denied; AirPods HUD off")
         }
     }
 
@@ -258,7 +258,7 @@ final class FocusMonitor: ObservableObject {
     /// Needs Full Disk Access; without it the Focus HUD stays off.
     func start() {
         guard source == nil, (try? Data(contentsOf: dir.appendingPathComponent("Assertions.json"))) != nil else {
-            NSLog("Isola: Focus files not readable; grant Full Disk Access to enable the Focus HUD")
+            NSLog("Dokutsu: Focus files not readable; grant Full Disk Access to enable the Focus HUD")
             return
         }
         read(notify: false)

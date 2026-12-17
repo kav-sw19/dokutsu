@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Isola is a native macOS notch utility with a separate static website.
+Dōkutsu (formerly Isola) is a native macOS notch utility with a separate static website.
 
 ## Repository
 
@@ -10,7 +10,7 @@ On macOS use `swift test` and `./scripts/build-app.sh` from the repository root.
 
 | Path | Purpose |
 | --- | --- |
-| Sources/NotchIsland/ | App, panel and settings |
+| Sources/Dokutsu/ | App, panel and settings |
 | Resources/ | App assets and media bridge script |
 | docs/Guide.md | User-facing behaviour and setup |
 | video/ | Demo film sources and capture instructions |

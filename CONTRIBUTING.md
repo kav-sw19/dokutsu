@@ -1,11 +1,11 @@
-# Contributing to Isola
+# Contributing to Dōkutsu
 
-**Contributions are welcome.** Isola is free and open source under the [MIT licence](LICENSE), and it gets better when people who use it send fixes, ideas and polish. You don’t need to ask first for small changes. For anything large, open an issue so we can agree the approach before you spend time on it.
+**Contributions are welcome.** Dōkutsu (formerly Isola) is free and open source under the [MIT licence](LICENSE), and it gets better when people who use it send fixes, ideas and polish. You don’t need to ask first for small changes. For anything large, open an issue so we can agree the approach before you spend time on it.
 
 ## Ways to help
 
-- **Report a bug.** Use the [bug report form](https://github.com/kav-sw19/isola/issues/new?template=bug_report.yml). Your Mac model, macOS version and Isola version (Settings → Advanced) help most.
-- **Suggest a feature.** Use the [feature request form](https://github.com/kav-sw19/isola/issues/new?template=feature_request.yml). Tell us the problem you want solved, not only the solution.
+- **Report a bug.** Use the [bug report form](https://github.com/kav-sw19/dokutsu/issues/new?template=bug_report.yml). Your Mac model, macOS version and Dōkutsu version (Settings → Advanced) help most.
+- **Suggest a feature.** Use the [feature request form](https://github.com/kav-sw19/dokutsu/issues/new?template=feature_request.yml). Tell us the problem you want solved, not only the solution.
 - **Fix something.** Issues labelled `good first issue` are a good place to start, but any open issue is fair game. Comment on it so others know you’re on it.
 - **Improve the docs.** Clearer wording in the [README](README.md) or [user guide](docs/Guide.md) counts as a real contribution.
 - **Test on Intel Macs.** Intel builds ship in every release but aren’t tested on real hardware. Reports either way help.
@@ -18,7 +18,7 @@
    ```bash
    swift test
    ./scripts/build-app.sh
-   open build/Isola.app
+   open build/Dokutsu.app
    ```
 
 3. Keep the pull request focused on one change. Add a test in `Tests/NotchCoreTests` for logic changes. Pure logic goes in `Sources/NotchCore` so it can be tested.
@@ -28,11 +28,11 @@
 
 ## Privacy in screenshots and logs
 
-Isola shows your clipboard, calendar, files and terminal commands. Before you attach a screenshot, video or log, make sure it shows **sample data**, not your own. Don’t paste secrets, tokens or personal details into issues.
+Dōkutsu shows your clipboard, calendar, files and terminal commands. Before you attach a screenshot, video or log, make sure it shows **sample data**, not your own. Don’t paste secrets, tokens or personal details into issues.
 
 ## Security
 
-If you find a security problem, please don’t open a public issue. Use [private vulnerability reporting](https://github.com/kav-sw19/isola/security/advisories/new) instead.
+If you find a security problem, please don’t open a public issue. Use [private vulnerability reporting](https://github.com/kav-sw19/dokutsu/security/advisories/new) instead.
 
 ## Licence
 

@@ -90,7 +90,7 @@ enum TerminalFocus {
             // Editors and other terminals don't let another app pick a tab; bring the window forward.
             activate(bundleID)
         case .unknown:
-            throw Failure("Isola doesn't know which app that terminal is in")
+            throw Failure("Dōkutsu doesn't know which app that terminal is in")
         }
     }
 
@@ -129,7 +129,7 @@ enum TerminalFocus {
             return "missing"
             """), "iTerm2 has no session for that tab any more")
         default:
-            throw Failure("Isola can't press keys in that terminal")
+            throw Failure("Dōkutsu can't press keys in that terminal")
         }
     }
 
@@ -153,7 +153,7 @@ enum TerminalFocus {
             let parts = line.split(separator: "\t", maxSplits: 1).map(String.init)
             if parts.count == 2 { dirs[parts[0]] = parts[1] }
         }
-        let marker = "/tmp/isola-focus-\(getpid())-\(Int(Date().timeIntervalSince1970 * 1000))"
+        let marker = "/tmp/dokutsu-focus-\(getpid())-\(Int(Date().timeIntervalSince1970 * 1000))"
         try reportDirectory(marker, on: tty)
         let found = try? osascript("""
         set marker to "\(marker)"
@@ -192,14 +192,14 @@ enum TerminalFocus {
     private static func osascript(_ script: String) throws -> String {
         try run("/usr/bin/osascript", ["-e", script], failure: { err in
             err.contains("-1743") || err.contains("Not authorized")
-                ? "Allow Isola under System Settings › Privacy & Security › Automation"
+                ? "Allow Dōkutsu under System Settings › Privacy & Security › Automation"
                 : (err.split(separator: "\n").last.map(String.init) ?? "AppleScript failed")
         })
     }
 
     private static func tmux(_ loc: TerminalLocation, _ args: [String]) throws -> String {
         guard let path = ["/opt/homebrew/bin/tmux", "/usr/local/bin/tmux", "/usr/bin/tmux"].first(where: FileManager.default.isExecutableFile)
-        else { throw Failure("tmux isn't installed where Isola can find it") }
+        else { throw Failure("tmux isn't installed where Dōkutsu can find it") }
         let socket = loc.tmuxSocket.map { ["-S", $0] } ?? []
         return try run(path, socket + args, failure: { $0.isEmpty ? "tmux failed" : $0 })
     }

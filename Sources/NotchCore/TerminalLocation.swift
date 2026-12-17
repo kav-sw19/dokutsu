@@ -42,7 +42,7 @@ public struct TerminalLocation: Equatable, Sendable {
         }
     }
 
-    /// Whether Isola can press Esc there to interrupt an agent (tmux, Ghostty, iTerm2).
+    /// Whether Dōkutsu can press Esc there to interrupt an agent (tmux, Ghostty, iTerm2).
     public var canSendKeys: Bool {
         if tmuxPane != nil { return true }
         switch app {

@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-@testable import Isola
+@testable import Dokutsu
 
 final class IslandTests: XCTestCase {
     func testPreviewCloseIsNotADismissal() {

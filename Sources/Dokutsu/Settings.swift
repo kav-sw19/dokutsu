@@ -113,7 +113,7 @@ final class Settings: ObservableObject {
     @Published var temperatureUnit: TemperatureUnit { didSet { save("temperatureUnit", temperatureUnit.rawValue) } }
     /// The Mirror tab (camera). Not part of the presets: it asks for the camera, so you choose it.
     @Published var mirrorEnabled: Bool { didSet { save("mirrorEnabled", mirrorEnabled) } }
-    /// Keep Awake turns on every time Isola starts (like Caffeine's "activate at launch").
+    /// Keep Awake turns on every time Dōkutsu starts (like Caffeine's "activate at launch").
     @Published var keepAwakeOnLaunch: Bool { didSet { save("keepAwakeOnLaunch", keepAwakeOnLaunch) } }
     /// Settings holds the real island open so changes show on the notch as you make them.
     @Published var keepIslandOpenInSettings: Bool { didSet { save("keepIslandOpenInSettings", keepIslandOpenInSettings) } }
@@ -324,7 +324,7 @@ final class Settings: ObservableObject {
         set {
             objectWillChange.send()
             do { newValue ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
-            catch { NSLog("Isola: launch at login failed: \(error)") }
+            catch { NSLog("Dokutsu: launch at login failed: \(error)") }
         }
     }
 }
@@ -340,7 +340,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         self.openIsland = openIsland
         self.openSettings = openSettings
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "Isola")
+        item.button?.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "Dōkutsu")
         let menu = NSMenu()
         menu.delegate = self
         island.target = self
@@ -352,7 +352,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         update.target = self
         menu.addItem(update)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Isola", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Dōkutsu", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
     }
 

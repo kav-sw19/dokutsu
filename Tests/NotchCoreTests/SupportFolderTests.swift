@@ -236,4 +236,48 @@ final class SupportFolderTests: XCTestCase {
         let missing = support.appendingPathComponent("Missing/Application Support", isDirectory: true)
         XCTAssertEqual(SupportFolder.migrate(in: missing)?.active.path, missing.appendingPathComponent("Dokutsu").path)
     }
+
+    func testInboxUnderALinkedApplicationSupportIsRejected() throws {
+        try fm.createDirectory(at: url("Elsewhere/Dokutsu"), withIntermediateDirectories: true)
+        let linked = support.appendingPathComponent("LinkedSupport", isDirectory: true)
+        try fm.createSymbolicLink(atPath: linked.path, withDestinationPath: url("Elsewhere").path)
+        let root = linked.appendingPathComponent("Dokutsu", isDirectory: true)
+        XCTAssertNil(SupportFolder.inbox(of: root))
+        XCTAssertNil(SupportFolder.replies(of: root))
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: url("Elsewhere/Dokutsu").path), [])
+    }
+
+    func testResolveKeepsAUsablePinnedRoot() throws {
+        try folder("Dokutsu")
+        XCTAssertEqual(SupportFolder.resolve(pinned: url("Dokutsu"), in: support)?.path, url("Dokutsu").path)
+        XCTAssertEqual(SupportFolder.resolve(pinned: nil, in: support)?.path, url("Dokutsu").path)
+    }
+
+    func testResolveFollowsALegacyFolderMovedByAnotherRun() throws {
+        try folder("Isola")
+        let pinned = try XCTUnwrap(roots(MoveFailingFileManager())).active
+        XCTAssertEqual(pinned.lastPathComponent, "Isola")
+        XCTAssertNotNil(roots()) // another run moves Isola to Dokutsu and links Isola to it
+        XCTAssertEqual(linkDestination("Isola"), "Dokutsu")
+        XCTAssertEqual(SupportFolder.resolve(pinned: pinned, in: support)?.path, url("Dokutsu").path)
+    }
+
+    func testResolveIsNilWithoutAUsableFolder() throws {
+        try "x".write(to: url("Dokutsu"), atomically: true, encoding: .utf8)
+        XCTAssertNil(SupportFolder.resolve(pinned: url("Isola"), in: support))
+    }
+
+    func testDirectoryIdentityChangesWhenTheFolderIsReplaced() throws {
+        try fm.createDirectory(at: url("Watched"), withIntermediateDirectories: false)
+        let first = try XCTUnwrap(DirectoryIdentity(path: url("Watched")))
+        let fd = open(url("Watched").path, O_RDONLY)
+        defer { close(fd) }
+        XCTAssertEqual(DirectoryIdentity(fileDescriptor: fd), first)
+        try fm.moveItem(at: url("Watched"), to: url("Moved"))
+        try fm.createDirectory(at: url("Watched"), withIntermediateDirectories: false)
+        XCTAssertNotEqual(DirectoryIdentity(path: url("Watched")), first)
+        XCTAssertEqual(DirectoryIdentity(path: url("Moved")), first)
+        try fm.createSymbolicLink(atPath: url("Link").path, withDestinationPath: url("Moved").path)
+        XCTAssertNil(DirectoryIdentity(path: url("Link")))
+    }
 }

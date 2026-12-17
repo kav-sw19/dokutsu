@@ -48,10 +48,10 @@ public enum MessageFiles {
     }
 
     /// Writes `data` to `destination` through an exclusively created 0600 temp file beside it, then renames
-    /// it into place. Skips (returns false) when something other than a regular file is at `destination`.
+    /// it into place without replacing anything. Skips (returns false) when anything is already at `destination`.
     @discardableResult
     public static func write(_ data: Data, to destination: URL) -> Bool {
-        if lstatMode(destination) != nil && !isRegularFile(destination) { return false }
+        if lstatMode(destination) != nil { return false }
         let tmp = destination.deletingLastPathComponent()
             .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp")
         let fd = open(tmp.path, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o600)
@@ -66,19 +66,26 @@ public enum MessageFiles {
             return true
         }
         ok = close(fd) == 0 && ok
-        if ok && lstatMode(destination) != nil && !isRegularFile(destination) { ok = false }
-        if ok { ok = rename(tmp.path, destination.path) == 0 }
+        if ok { ok = renamex_np(tmp.path, destination.path, UInt32(RENAME_EXCL)) == 0 }
         if !ok { unlink(tmp.path) }
         return ok
     }
 
-    /// Unlinks the `*.json` regular files in `dir` last modified more than `age` seconds before `now`: replies
-    /// nobody picked up. Returns how many were removed.
+    /// The request ID a reply file is named for: `<id>.json` with a safe ID, else nil.
+    public static func replyID(fileName name: String) -> String? {
+        guard name.hasSuffix(".json") else { return nil }
+        let id = String(name.dropLast(5))
+        return isSafeID(id) ? id : nil
+    }
+
+    /// Unlinks the replies (`<id>.json` regular files with a safe ID) in `dir` last modified more than `age`
+    /// seconds before `now`: answers nobody picked up. Returns how many were removed.
     @discardableResult
     public static func removeStale(in dir: URL, olderThan age: TimeInterval, now: Date = Date(),
                                    fileManager: FileManager = .default) -> Int {
         let cutoff = now.timeIntervalSince1970 - age
         return messages(in: dir, fileManager: fileManager).filter { file in
+            guard replyID(fileName: file.lastPathComponent) != nil else { return false }
             var st = stat()
             guard lstat(file.path, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { return false }
             let modified = TimeInterval(st.st_mtimespec.tv_sec) + TimeInterval(st.st_mtimespec.tv_nsec) / 1e9

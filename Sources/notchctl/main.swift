@@ -18,19 +18,19 @@ usage:
 
 let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 
-/// Set by `activeRoot()` on first use.
+/// Set by `activeRoot()` on first use, and again if that folder stops being usable.
 nonisolated(unsafe) var resolvedRoot: URL?
 
 /// The folder this run delivers to and waits in, from the same decision the app makes. Also migrates, as the
 /// app does at launch, so a post made before the app's first launch after the rename doesn't create an empty
-/// Dokutsu folder and strand the old one. Exits when there is no safe folder rather than write anywhere else.
+/// Dokutsu folder and strand the old one. If another run moved the folder since, decides again. Exits when
+/// there is no safe folder rather than write anywhere else.
 func activeRoot() -> URL {
-    if let resolvedRoot { return resolvedRoot }
-    guard let roots = SupportFolder.migrate(in: support) else {
+    guard let root = SupportFolder.resolve(pinned: resolvedRoot, in: support) else {
         unsafeFolder("no usable folder: \(support.appendingPathComponent(SupportFolder.name).path) is not a directory")
     }
-    resolvedRoot = roots.active
-    return roots.active
+    resolvedRoot = root
+    return root
 }
 
 func unsafeFolder(_ message: String) -> Never {
@@ -106,10 +106,12 @@ func ask(title: String, detail: String?, source: String?, timeout: Double) -> St
     let replyName = "\(id).json"
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline && interrupted == 0 {
-        // Checked again on every poll so a replies folder swapped for a symlink is never followed; only a
-        // regular file is read and unlinked.
-        if let dir = SupportFolder.replies(of: root), let data = MessageFiles.read(dir.appendingPathComponent(replyName)) {
-            if let dir = SupportFolder.replies(of: root) { MessageFiles.remove(dir.appendingPathComponent(replyName)) }
+        // Checked again on every poll so a replies folder swapped for a symlink is never followed, and decided
+        // again if another run moved the folder away; only a regular file is read and unlinked.
+        let current = SupportFolder.resolve(pinned: resolvedRoot, in: support)
+        if let current { resolvedRoot = current }
+        if let current, let dir = SupportFolder.replies(of: current), let data = MessageFiles.read(dir.appendingPathComponent(replyName)) {
+            if let dir = SupportFolder.replies(of: current) { MessageFiles.remove(dir.appendingPathComponent(replyName)) }
             let decision = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["decision"] as? String
             return decision ?? "terminal"
         }

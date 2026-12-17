@@ -81,11 +81,11 @@ final class MessageFilesTests: XCTestCase {
 
     // MARK: Writing
 
-    func testWriteCreatesAPrivateFileAndLeavesNoTemp() throws {
+    func testWriteCreatesAPrivateFileAndNeverReplacesOne() throws {
         XCTAssertTrue(MessageFiles.write(Data("one".utf8), to: url("r.json")))
-        XCTAssertTrue(MessageFiles.write(Data("two".utf8), to: url("r.json")))
+        XCTAssertFalse(MessageFiles.write(Data("two".utf8), to: url("r.json")))
         XCTAssertEqual(try names(), ["r.json"])
-        XCTAssertEqual(try Data(contentsOf: url("r.json")), Data("two".utf8))
+        XCTAssertEqual(try Data(contentsOf: url("r.json")), Data("one".utf8))
         let permissions = try fm.attributesOfItem(atPath: url("r.json").path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
     }
@@ -109,11 +109,22 @@ final class MessageFilesTests: XCTestCase {
         try file("old.json", modified: old)
         try file("new.json", modified: now.addingTimeInterval(-60))
         try file("old.txt", modified: old)
+        try file("not an id.json", modified: old)
+        try file("a:b.json", modified: old)
         try fm.createDirectory(at: url("folder.json"), withIntermediateDirectories: false)
         try fm.setAttributes([.modificationDate: old], ofItemAtPath: url("folder.json").path)
         try file("target.txt", modified: old)
         try fm.createSymbolicLink(atPath: url("link.json").path, withDestinationPath: url("target.txt").path)
         XCTAssertEqual(MessageFiles.removeStale(in: dir, olderThan: 3600, now: now), 1)
-        XCTAssertEqual(try names(), ["folder.json", "link.json", "new.json", "old.txt", "target.txt"])
+        XCTAssertEqual(try names(), ["a:b.json", "folder.json", "link.json", "new.json", "not an id.json", "old.txt", "target.txt"])
+    }
+
+    func testReplyIDComesFromASafeName() {
+        XCTAssertEqual(MessageFiles.replyID(fileName: "550E8400-E29B-41D4-A716-446655440000.json"),
+                       "550E8400-E29B-41D4-A716-446655440000")
+        XCTAssertNil(MessageFiles.replyID(fileName: "abc.tmp"))
+        XCTAssertNil(MessageFiles.replyID(fileName: ".json"))
+        XCTAssertNil(MessageFiles.replyID(fileName: ".hidden.json"))
+        XCTAssertNil(MessageFiles.replyID(fileName: "a b.json"))
     }
 }

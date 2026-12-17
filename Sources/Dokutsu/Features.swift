@@ -272,8 +272,15 @@ final class TaskInbox: ObservableObject {
         }
     }
     var onNotify: ((NotifyInfo, TimeInterval) -> Void)?
-    private var sources: [DispatchSourceFileSystemObject] = []
+    /// One watched inbox: the root it belongs to and the directory the watcher's descriptor has open.
+    private struct InboxWatch {
+        var root: URL
+        var identity: DirectoryIdentity
+        var source: DispatchSourceFileSystemObject
+    }
+    private var watches: [InboxWatch] = []
     private var sweep: Timer?
+    private var watchCheck: Timer?
 
     private static var support: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
@@ -286,12 +293,24 @@ final class TaskInbox: ObservableObject {
         sweep = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             self?.tasks.removeAll { Date().timeIntervalSince($0.started) > 6 * 3600 }
         }
+        watchCheck = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.checkWatches() }
+    }
+
+    /// Binds again when the folders changed, an inbox became usable that has no watcher, or a watcher's
+    /// directory is no longer the one at the inbox path. A permanently unusable inbox is not retried noisily.
+    private func checkWatches() {
+        let current = SupportFolder.migrate(in: Self.support)
+        guard current == roots else { return bind() }
+        for root in current?.all ?? [] {
+            let identity = SupportFolder.inbox(of: root).flatMap { DirectoryIdentity(path: $0) }
+            if watches.first(where: { $0.root == root })?.identity != identity { return bind() }
+        }
     }
 
     /// Decides the folders, removes stale replies, and watches each inbox, replacing any earlier watchers.
     private func bind() {
-        sources.forEach { $0.cancel() }
-        sources = []
+        watches.forEach { $0.source.cancel() }
+        watches = []
         guard let roots = SupportFolder.migrate(in: Self.support) else {
             self.roots = nil
             NSLog("Dokutsu: no safe notchctl folder in \(Self.support.path); not reading the inbox")
@@ -308,6 +327,7 @@ final class TaskInbox: ObservableObject {
             }
             let fd = open(dir.path, O_EVTONLY)
             guard fd >= 0 else { continue }
+            guard let identity = DirectoryIdentity(fileDescriptor: fd) else { close(fd); continue }
             let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
             src.setEventHandler { [weak self, weak src] in
                 // The watched folder itself was moved or deleted: a recreated inbox would be a different folder.
@@ -319,7 +339,7 @@ final class TaskInbox: ObservableObject {
             }
             src.setCancelHandler { close(fd) }
             src.resume()
-            sources.append(src)
+            watches.append(InboxWatch(root: root, identity: identity, source: src))
             drain(root)
         }
     }

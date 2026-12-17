@@ -81,18 +81,29 @@ public enum SupportFolder {
         return SupportRoots(active: active, legacy: legacy)
     }
 
-    /// `root`'s inbox, created if missing. Nil if `root` or the inbox is anything but a real directory.
+    /// `root`'s inbox, created if missing. Nil if `root`, its parent or the inbox is anything but a real directory.
     public static func inbox(of root: URL, fileManager: FileManager = .default) -> URL? {
         realSubdirectory("inbox", of: root, fileManager)
     }
 
-    /// `root`'s replies folder, created if missing. Nil if `root` or the folder is anything but a real directory.
+    /// `root`'s replies folder, created if missing. Nil if `root`, its parent or the folder is anything but a real
+    /// directory.
     public static func replies(of root: URL, fileManager: FileManager = .default) -> URL? {
         realSubdirectory("replies", of: root, fileManager)
     }
 
+    /// `pinned` while it and its parent are still real directories, else the folder `migrate(in:)` settles on
+    /// now (another notchctl run may have moved a legacy folder away mid-wait). Nil when no folder is usable.
+    public static func resolve(pinned: URL?, in support: URL, fileManager: FileManager = .default) -> URL? {
+        if let pinned, isRealDirectory(pinned.deletingLastPathComponent(), fileManager), isRealDirectory(pinned, fileManager) {
+            return pinned
+        }
+        return migrate(in: support, fileManager: fileManager)?.active
+    }
+
     private static func realSubdirectory(_ component: String, of root: URL, _ fileManager: FileManager) -> URL? {
-        guard isRealDirectory(root, fileManager) else { return nil }
+        // The parent (Application Support) is checked every time too, not only when migrating.
+        guard isRealDirectory(root.deletingLastPathComponent(), fileManager), isRealDirectory(root, fileManager) else { return nil }
         let dir = root.appendingPathComponent(component, isDirectory: true)
         if !entryExists(dir, fileManager) {
             try? fileManager.createDirectory(at: dir, withIntermediateDirectories: false)
@@ -108,5 +119,27 @@ public enum SupportFolder {
     /// A directory itself, not a symlink to one.
     static func isRealDirectory(_ url: URL, _ fileManager: FileManager) -> Bool {
         (try? fileManager.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType == .typeDirectory
+    }
+}
+
+/// Which directory a path names (device and inode), to notice when a watched folder was replaced or moved.
+public struct DirectoryIdentity: Equatable {
+    public var device: dev_t
+    public var inode: ino_t
+
+    /// The real directory at `url` (lstat, so not a symlink to one).
+    public init?(path url: URL) {
+        var st = stat()
+        guard lstat(url.path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR else { return nil }
+        device = st.st_dev
+        inode = st.st_ino
+    }
+
+    /// The directory open at `fd`.
+    public init?(fileDescriptor fd: Int32) {
+        var st = stat()
+        guard fstat(fd, &st) == 0, st.st_mode & S_IFMT == S_IFDIR else { return nil }
+        device = st.st_dev
+        inode = st.st_ino
     }
 }

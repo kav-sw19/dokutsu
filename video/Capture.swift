@@ -2,7 +2,7 @@ import AppKit
 import NotchCore
 import SwiftUI
 
-let domain = "isola.film." + UUID().uuidString
+let domain = "dokutsu.film." + UUID().uuidString
 let fixtureDefaults = UserDefaults(suiteName: domain)!
 let fixtureBoard = NSPasteboard.withUniqueName()
 defer {

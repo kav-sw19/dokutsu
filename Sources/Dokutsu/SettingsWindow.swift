@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import NotchCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The settings window, opened from the cog, the menu bar item or by opening the app again.
 final class SettingsWindowController {
@@ -870,6 +871,7 @@ struct ThemePreview: View {
 /// Control Centre-style: what's on the Home tab and in which order, what you can add, and each row's options.
 struct HomePane: View {
     @ObservedObject var settings: Settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmReset = false
 
     var body: some View {
@@ -906,7 +908,6 @@ struct HomePane: View {
         }
     }
 
-    /// The rows that are on, in order, with arrows to move them.
     private func showingSection(_ proxy: ScrollViewProxy) -> some View {
         let shown = settings.visibleHomeOrder
         return Section {
@@ -914,9 +915,24 @@ struct HomePane: View {
                 Text("Nothing on Home yet. Add rows below.").foregroundStyle(.secondary)
             }
             ForEach(Array(shown.enumerated()), id: \.element) { index, module in
+                let canMoveUp = index > 0
+                let canMoveDown = index < shown.count - 1
                 HStack(spacing: 10) {
                     ModuleLabel(module: module, on: true)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onDrag { HomeRowDrop.itemProvider(for: module) } preview: {
+                            ModuleLabel(module: module, on: true)
+                                .padding(8)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                                .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
+                                .scaleEffect(reduceMotion ? 1 : 1.015)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityActions {
+                            if canMoveUp { Button("Move up") { settings.move(module, by: -1) } }
+                            if canMoveDown { Button("Move down") { settings.move(module, by: 1) } }
+                        }
                     if let target = Self.optionsAnchor(module) {
                         Button { withAnimation { proxy.scrollTo(target, anchor: .top) } } label: {
                             Image(systemName: "slider.horizontal.3").frame(width: 18, height: 18)
@@ -924,18 +940,23 @@ struct HomePane: View {
                         .buttonStyle(.borderless)
                         .help("Options")
                     }
-                    reorder(up: index > 0, down: index < shown.count - 1,
+                    reorder(up: canMoveUp, down: canMoveDown,
                             moveUp: { settings.move(module, by: -1) }, moveDown: { settings.move(module, by: 1) })
                     Toggle(module.label, isOn: Binding(get: { settings.isOnHome(module) }, set: { on in
                         withAnimation { settings.setOnHome(module, on) }
                     }))
                     .labelsHidden().toggleStyle(.switch)
                 }
+                .modifier(HomeRowDrop { source, edge in
+                    withAnimation(reduceMotion ? nil : Motion.curve(0.18)) {
+                        settings.move(source, relativeTo: module, after: edge == .bottom)
+                    }
+                })
             }
         } header: {
             VStack(alignment: .leading, spacing: 2) {
                 SearchAnchor("On Home, top to bottom")
-                Text("Rows only show when there's something in them, like a meeting or a plugged-in drive.")
+                Text("Drag rows to reorder. Rows only show when there's something in them, like a meeting or a plugged-in drive.")
                     .font(.callout).fontWeight(.regular).foregroundStyle(.secondary).textCase(nil)
             }
         } footer: {
@@ -1009,11 +1030,73 @@ struct HomePane: View {
 
     private func reorder(up: Bool, down: Bool, moveUp: @escaping () -> Void, moveDown: @escaping () -> Void) -> some View {
         HStack(spacing: 2) {
-            Button(action: moveUp) { Image(systemName: "chevron.up").frame(width: 18, height: 18) }.disabled(!up)
-            Button(action: moveDown) { Image(systemName: "chevron.down").frame(width: 18, height: 18) }.disabled(!down)
+            Button(action: moveUp) { Image(systemName: "chevron.up").frame(width: 18, height: 18) }
+                .disabled(!up).accessibilityLabel("Move up")
+            Button(action: moveDown) { Image(systemName: "chevron.down").frame(width: 18, height: 18) }
+                .disabled(!down).accessibilityLabel("Move down")
         }
         .buttonStyle(.borderless)
         .help("Move up or down")
+    }
+}
+
+private struct HomeRowDrop: ViewModifier {
+    private static let type = UTType(exportedAs: "com.kav.isola.home-module", conformingTo: .data)
+    let move: (HomeModule, VerticalEdge) -> Void
+    @State private var height: CGFloat = 0
+    @State private var insertionEdge: VerticalEdge?
+
+    static func itemProvider(for module: HomeModule) -> NSItemProvider {
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: type.identifier, visibility: .ownProcess) { completion in
+            completion(Data(module.rawValue.utf8), nil)
+            return nil
+        }
+        return provider
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+            .onDrop(of: [Self.type], delegate: Target(height: height, insertionEdge: $insertionEdge, move: move))
+            .overlay(alignment: insertionEdge == .bottom ? .bottom : .top) {
+                if insertionEdge != nil {
+                    Capsule().fill(Color.accentColor).frame(height: 2)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+    }
+
+    private struct Target: DropDelegate {
+        let height: CGFloat
+        @Binding var insertionEdge: VerticalEdge?
+        let move: (HomeModule, VerticalEdge) -> Void
+
+        private func edge(at info: DropInfo) -> VerticalEdge {
+            info.location.y < height / 2 ? .top : .bottom
+        }
+
+        func dropEntered(info: DropInfo) { insertionEdge = edge(at: info) }
+
+        func dropUpdated(info: DropInfo) -> DropProposal? {
+            let edge = edge(at: info)
+            if insertionEdge != edge { insertionEdge = edge }
+            return DropProposal(operation: .move)
+        }
+
+        func dropExited(info: DropInfo) { insertionEdge = nil }
+
+        func performDrop(info: DropInfo) -> Bool {
+            insertionEdge = nil
+            guard let provider = info.itemProviders(for: [HomeRowDrop.type]).first else { return false }
+            let edge = edge(at: info)
+            provider.loadDataRepresentation(forTypeIdentifier: HomeRowDrop.type.identifier) { data, _ in
+                guard let data, let id = String(data: data, encoding: .utf8), let module = HomeModule(rawValue: id) else { return }
+                DispatchQueue.main.async { move(module, edge) }
+            }
+            return true
+        }
     }
 }
 

@@ -129,6 +129,24 @@ enum QuickActionItem: String, CaseIterable, Identifiable {
     }
 }
 
+enum HomeOrder {
+    /// Moves between visible slots without shifting hidden rows. The insertion index is a gap in the order before removal.
+    static func moving(_ order: [HomeModule], from sourceIndex: Int, toInsertionIndex insertionIndex: Int,
+                       isVisible: (HomeModule) -> Bool) -> [HomeModule] {
+        let slots = order.indices.filter { isVisible(order[$0]) }
+        guard slots.indices.contains(sourceIndex), (0...slots.count).contains(insertionIndex) else { return order }
+        let destinationIndex = insertionIndex > sourceIndex ? insertionIndex - 1 : insertionIndex
+        guard sourceIndex != destinationIndex else { return order }
+
+        var visible = slots.map { order[$0] }
+        let module = visible.remove(at: sourceIndex)
+        visible.insert(module, at: destinationIndex)
+        var result = order
+        for (slot, module) in zip(slots, visible) { result[slot] = module }
+        return result
+    }
+}
+
 extension Settings {
     func isOnHome(_ module: HomeModule) -> Bool { self[keyPath: module.visibility] }
     func setOnHome(_ module: HomeModule, _ on: Bool) { self[keyPath: module.visibility] = on }
@@ -141,6 +159,15 @@ extension Settings {
         while homeOrder.indices.contains(j), !isOnHome(homeOrder[j]) { j += step }
         guard homeOrder.indices.contains(j) else { return }
         homeOrder.swapAt(i, j)
+    }
+
+    /// Inserts a shown module before or after another shown module, leaving hidden slots alone.
+    func move(_ module: HomeModule, relativeTo target: HomeModule, after: Bool) {
+        let shown = visibleHomeOrder
+        guard let sourceIndex = shown.firstIndex(of: module), let targetIndex = shown.firstIndex(of: target) else { return }
+        let reordered = HomeOrder.moving(homeOrder, from: sourceIndex, toInsertionIndex: targetIndex + (after ? 1 : 0),
+                                         isVisible: isOnHome)
+        if reordered != homeOrder { homeOrder = reordered }
     }
 
     /// The modules that are on Home, in order.

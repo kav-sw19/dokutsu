@@ -42,5 +42,16 @@
 	<string>https://raw.githubusercontent.com/kav-sw19/dokutsu/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>c8KR0paHKjaGIMUxokQq47xApaOtHtZEN5+69Ncmmc8=</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.kav.isola.home-module</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

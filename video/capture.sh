@@ -4,11 +4,11 @@ set -eu
 cd "$(dirname "$0")/.."
 work=build/promo/offscreen
 mkdir -p "$work" video/public
-swift build --product Isola
+swift build --product Dokutsu
 bin=$(swift build --show-bin-path)
 # A stale file from a previous cut could otherwise be compiled into a later one.
 rm -f "$work"/*.swift
-cp Sources/Isola/*.swift "$work/"
+cp Sources/Dokutsu/*.swift "$work/"
 cp video/Capture.swift "$work/main.swift"
 cp -R Resources/Scenes "$work/"
 # Restrict fixture setters and the ephemeral defaults domain to the disposable build.

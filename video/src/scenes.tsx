@@ -8,7 +8,7 @@ export const scenes = [
     id: 'open',
     wide: 4,
     short: 2,
-    copy: ['Meet Isola.', 'Just hover.', 'Your Mac’s notch opens into a workspace.'],
+    copy: ['Meet Dōkutsu.', 'Just hover.', 'A little cave at the top of your Mac.'],
   },
   {
     id: 'shelf',
@@ -51,7 +51,7 @@ export const scenes = [
     id: 'out',
     wide: 5,
     short: 2.5,
-    copy: ['Isola.', 'Free for Mac.', 'github.com/kav-sw19/isola'],
+    copy: ['Dōkutsu.', 'Free for Mac.', 'github.com/kav-sw19/dokutsu'],
   },
 ] as const;
 export type Scene = (typeof scenes)[number]['id'];

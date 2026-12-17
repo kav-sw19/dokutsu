@@ -13,7 +13,9 @@ import { at, clamp, ease, img, mint, pop, Words } from './motion';
 import { Looks, Scene, scenes, Stage } from './scenes';
 
 const base: React.CSSProperties = {
-  fontFamily: '-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif',
+  // Hiragino Sans draws the small 洞窟 on title cards; SF has no CJK glyphs.
+  fontFamily:
+    '-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, Hiragino Sans, PingFang SC, sans-serif',
   color: 'white',
   background: '#07122b',
   overflow: 'hidden',
@@ -36,6 +38,25 @@ function Tide({ time, top = 0, loop = false }: { time: number; top?: number; loo
         style={{ background: 'linear-gradient(#07193120,transparent 37%,#07122bef 80%,#07122b)' }}
       />
     </AbsoluteFill>
+  );
+}
+
+// The small Japanese name that accompanies the wordmark on title cards.
+function Cave({ style }: { style?: React.CSSProperties }) {
+  return (
+    <div
+      lang="ja"
+      style={{
+        fontWeight: 500,
+        letterSpacing: '.15em',
+        textIndent: '.15em',
+        lineHeight: 1,
+        color: '#c4d9ff',
+        ...style,
+      }}
+    >
+      洞窟
+    </div>
   );
 }
 
@@ -62,30 +83,42 @@ function Finale({ t, vertical }: { t: number; vertical: boolean }) {
           transform: `translateY(${32 * (1 - b)}px)`,
         }}
       >
-        Isola
+        Dōkutsu
       </div>
+      <Cave
+        style={{
+          fontSize: vertical ? 38 : 32,
+          marginTop: vertical ? 18 : 14,
+          opacity: clamp(b),
+          transform: `translateY(${32 * (1 - b)}px)`,
+        }}
+      />
       <div
         style={{
           fontSize: vertical ? 59 : 58,
           fontWeight: 570,
           letterSpacing: '-.045em',
           color: mint,
-          marginTop: 32,
+          margin: '32px auto 0',
+          lineHeight: 1.12,
           opacity: ease(t, 0.65, 1.06),
         }}
       >
-        Free and open source.
+        A little cave{vertical ? <br /> : ' '}at the top of your Mac.
       </div>
       <div
         style={{
           fontSize: vertical ? 43 : 37,
           fontWeight: 480,
-          marginTop: vertical ? 115 : 85,
+          marginTop: vertical ? 100 : 64,
           opacity: ease(t, 0.92, 1.36),
           letterSpacing: '-.025em',
+          lineHeight: 1.35,
         }}
       >
-        github.com/kav-sw19/isola
+        Free and open source.
+        <br />
+        github.com/kav-sw19/dokutsu
       </div>
       <div
         style={{
@@ -96,7 +129,7 @@ function Finale({ t, vertical }: { t: number; vertical: boolean }) {
           opacity: ease(t, 1.28, 1.69),
         }}
       >
-        brew install --cask kav-sw19/tap/isola
+        brew install --cask kav-sw19/tap/dokutsu
       </div>
     </div>
   );
@@ -201,7 +234,7 @@ function Film() {
             letterSpacing: '-.05em',
           }}
         >
-          <Img src={img('icon')} style={{ width: 73 }} /> Isola
+          <Img src={img('icon')} style={{ width: 73 }} /> Dōkutsu
         </div>
       )}
       <div
@@ -275,7 +308,7 @@ function Loop() {
           fontWeight: 600,
         }}
       >
-        Isola <span style={{ color: mint }}>for Mac</span>
+        Dōkutsu <span style={{ color: mint }}>for Mac</span>
       </div>
     </AbsoluteFill>
   );
@@ -307,7 +340,12 @@ function Social() {
       <div style={{ ...at(84, 118), width: 560 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
           <Img src={img('icon')} style={{ width: 104 }} />
-          <div style={{ fontSize: 98, fontWeight: 760, letterSpacing: '-.06em' }}>Isola</div>
+          <div>
+            <div style={{ fontSize: 98, fontWeight: 760, letterSpacing: '-.06em', lineHeight: 1 }}>
+              Dōkutsu
+            </div>
+            <Cave style={{ fontSize: 24, marginTop: 8, textIndent: 0, paddingLeft: 4 }} />
+          </div>
         </div>
         <div
           style={{
@@ -318,7 +356,9 @@ function Social() {
             marginTop: 34,
           }}
         >
-          The free, open-source <span style={{ color: mint }}>notch app for Mac.</span>
+          A little cave
+          <br />
+          <span style={{ color: mint }}>at the top of your Mac.</span>
         </div>
         <div
           style={{
@@ -329,12 +369,14 @@ function Social() {
             letterSpacing: '-.01em',
           }}
         >
-          Music, files, clipboard, timers, notes and more.<br />No account, no trial, no subscription.
+          The free, open-source notch app. Music, files, clipboard, timers, notes and more.
+          <br />
+          No account, no trial, no subscription.
         </div>
         <div
           style={{ fontSize: 22, color: '#8fa6cf', marginTop: 34, fontFamily: 'Menlo, monospace' }}
         >
-          github.com/kav-sw19/isola
+          github.com/kav-sw19/dokutsu
         </div>
       </div>
     </AbsoluteFill>

@@ -1,12 +1,12 @@
 {
-  "name": "isola-film",
+  "name": "dokutsu-film",
   "private": true,
   "scripts": {
     "studio": "remotion studio src/index.tsx",
     "proof": "node proof.mjs",
     "check": "tsc --noEmit --jsx react-jsx --moduleResolution bundler --module esnext --target es2022 --strict --skipLibCheck src/index.tsx",
-    "film": "remotion render src/index.tsx Film ../build/promo/Isola.mp4 --crf=16 --concurrency=3",
-    "short": "remotion render src/index.tsx Short ../build/promo/Isola-vertical.mp4 --crf=16 --concurrency=3",
+    "film": "remotion render src/index.tsx Film ../build/promo/Dokutsu.mp4 --crf=16 --concurrency=3",
+    "short": "remotion render src/index.tsx Short ../build/promo/Dokutsu-vertical.mp4 --crf=16 --concurrency=3",
     "loop": "remotion render src/index.tsx Loop ../build/promo/Loop.mp4 --crf=13 --concurrency=3"
   },
   "dependencies": {

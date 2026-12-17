@@ -1,6 +1,7 @@
 node_modules/
 public/*
 !public/icon.png
+!public/seal.png
 .venv/
 __pycache__/
 out/

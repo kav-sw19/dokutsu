@@ -9,7 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { at, clamp, ease, img, mint, pop, Words } from './motion';
+import { at, Brush, clamp, ease, img, mint, pop, Seal, Words } from './motion';
 import { Looks, Scene, scenes, Stage } from './scenes';
 
 const base: React.CSSProperties = {
@@ -83,7 +83,10 @@ function Finale({ t, vertical }: { t: number; vertical: boolean }) {
           transform: `translateY(${32 * (1 - b)}px)`,
         }}
       >
-        Dōkutsu
+        <span style={{ position: 'relative' }}>
+          Dōkutsu
+          <Seal />
+        </span>
       </div>
       <Cave
         style={{
@@ -102,9 +105,12 @@ function Finale({ t, vertical }: { t: number; vertical: boolean }) {
           margin: '32px auto 0',
           lineHeight: 1.12,
           opacity: ease(t, 0.65, 1.06),
+          position: 'relative',
+          width: 'fit-content',
         }}
       >
         A little cave{vertical ? <br /> : ' '}at the top of your Mac.
+        <Brush style={{ left: '4%', bottom: -14, width: '92%' }} />
       </div>
       <div
         style={{
@@ -233,7 +239,11 @@ function Film() {
             letterSpacing: '-.05em',
           }}
         >
-          <Img src={img('icon')} style={{ width: 73 }} /> Dōkutsu
+          <Img src={img('icon')} style={{ width: 73 }} />
+          <span style={{ position: 'relative' }}>
+            Dōkutsu
+            <Seal />
+          </span>
         </div>
       )}
       <div
@@ -342,6 +352,7 @@ function Social() {
           <div>
             <div style={{ fontSize: 98, fontWeight: 760, letterSpacing: '-.06em', lineHeight: 1 }}>
               Dōkutsu
+              <Seal />
             </div>
             <Cave style={{ fontSize: 24, marginTop: 8, textIndent: 0, paddingLeft: 4 }} />
           </div>
@@ -353,11 +364,14 @@ function Social() {
             lineHeight: 1.08,
             letterSpacing: '-.04em',
             marginTop: 34,
+            position: 'relative',
+            width: 'fit-content',
           }}
         >
           A little cave
           <br />
           <span style={{ color: mint }}>at the top of your Mac.</span>
+          <Brush style={{ left: 0, bottom: -12, width: '100%' }} />
         </div>
         <div
           style={{

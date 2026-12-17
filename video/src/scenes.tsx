@@ -293,12 +293,12 @@ function Notes({ t }: Shot) {
 }
 
 const looks = [
-  ['midnight', 'Midnight'],
+  ['scene-torii', 'Torii at Dusk'],
   ['scene-blossom', 'Cherry Blossom'],
-  ['scene-otter', 'Sea Otter'],
-  ['scene-aurora', 'Aurora'],
+  ['scene-lantern', 'Snow Lantern'],
   ['scene-koi', 'Koi Pond'],
-  ['scene-neon', 'Neon Night'],
+  ['sumi', 'Sumi'],
+  ['scene-aurora', 'Aurora'],
   ['scene-fox', 'Autumn Fox'],
 ];
 export function Looks({ t, loop = false }: { t: number; loop?: boolean }) {

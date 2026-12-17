@@ -19,6 +19,40 @@ export const at = (left: number | string, top: number | string): React.CSSProper
   left,
   top,
 });
+// Vermilion hanko beside a wordmark, about 0.6× its cap height (0.42em of the wordmark's font size).
+// The zero-width anchor keeps centred text centred and sits the seal on the baseline.
+export function Seal({ gap = 0.16 }: { gap?: number }) {
+  return (
+    <span style={{ display: 'inline-block', width: 0, whiteSpace: 'nowrap' }}>
+      <Img
+        src={img('seal')}
+        style={{
+          width: '0.42em',
+          height: '0.42em',
+          marginLeft: `${gap}em`,
+          transform: 'rotate(-3deg)',
+        }}
+      />
+    </span>
+  );
+}
+
+// A faint paper-coloured brush stroke, thick at the left and tapering to the right.
+export function Brush({ style }: { style?: React.CSSProperties }) {
+  return (
+    <svg
+      viewBox="0 0 600 24"
+      preserveAspectRatio="none"
+      style={{ position: 'absolute', height: 14, overflow: 'visible', ...style }}
+    >
+      <path
+        d="M6 9 C150 3 380 4 596 10 C400 11 200 17 40 19 C14 20 2 14 6 9 Z"
+        fill="#F3EDE2"
+        fillOpacity={0.22}
+      />
+    </svg>
+  );
+}
 export type Point = [number, number, number]; // seconds, x, y in the 516pt native view
 export function track(t: number, points: Point[]) {
   let [, x, y] = points[0];
@@ -154,6 +188,8 @@ export function Words({
   y: number;
 }) {
   const lines = [first, last];
+  // The seal after "Dōkutsu" takes 0.58em; leave room so it never touches the next phrase on one line.
+  const stamped = first.includes('Dōkutsu');
   return (
     <div
       style={{
@@ -175,12 +211,19 @@ export function Words({
             style={{
               display: vertical ? 'block' : 'inline-block',
               color: i ? mint : 'white',
-              marginLeft: i && !vertical ? '0.2em' : 0,
+              marginLeft: i && !vertical ? (stamped ? '0.8em' : '0.2em') : 0,
               opacity: clamp(q),
               transform: `translateY(${(1 - q) * 48}px)`,
             }}
           >
-            {word}
+            {word.includes('Dōkutsu') ? (
+              <span style={{ position: 'relative' }}>
+                {word}
+                <Seal />
+              </span>
+            ) : (
+              word
+            )}
           </span>
         );
       })}

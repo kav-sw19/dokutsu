@@ -51,11 +51,18 @@ enum Migration {
             UserDefaults.standard.removeObject(forKey: reregisterLoginItemAttemptsKey)
             UserDefaults.standard.synchronize() // exit(0) follows straight away
         }
-        // The running copy keeps working from its open files; open the renamed one and quit this.
+        // The running copy keeps working from its open files; open the renamed one and quit this once the
+        // helper that opens it has started.
         let relaunch = Process()
         relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
         relaunch.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", target.path]
-        try? relaunch.run()
+        do {
+            try relaunch.run()
+        } catch {
+            // Nothing would open the renamed copy, so keep running from the moved bundle instead of quitting.
+            NSLog("Dokutsu: could not relaunch \(target.path) after the rename: \(error)")
+            return
+        }
         exit(0)
     }
 

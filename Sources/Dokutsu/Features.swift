@@ -262,13 +262,13 @@ final class TaskInbox: ObservableObject {
     /// notchctl waiting in a legacy folder hears it too. `nil` means "ask in the terminal".
     func answer(_ request: ApprovalRequest, allow: Bool?) {
         approvals.removeAll { $0.id == request.id }
+        // The ID names the reply file; parsing already refuses unsafe ones.
+        guard MessageFiles.isSafeID(request.id) else { return }
         let decision = allow.map { $0 ? "allow" : "deny" } ?? "terminal"
         guard let data = try? JSONSerialization.data(withJSONObject: ["decision": decision]) else { return }
         for root in roots?.all ?? [] {
             guard let dir = SupportFolder.replies(of: root) else { continue }
-            let tmp = dir.appendingPathComponent(".\(request.id).tmp")
-            guard (try? data.write(to: tmp)) != nil else { continue }
-            try? FileManager.default.moveItem(at: tmp, to: dir.appendingPathComponent("\(request.id).json"))
+            MessageFiles.write(data, to: dir.appendingPathComponent("\(request.id).json"))
         }
     }
     var onNotify: ((NotifyInfo, TimeInterval) -> Void)?
@@ -277,42 +277,78 @@ final class TaskInbox: ObservableObject {
 
     private static var support: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
+    /// Replies older than this were never picked up: every root gets each answer, but notchctl only waits in one.
+    private static let staleReplyAge: TimeInterval = 3600
+
     func start() {
-        guard let roots = SupportFolder.migrate(in: Self.support) else {
-            NSLog("Dokutsu: no safe notchctl folder in \(Self.support.path); not reading the inbox")
-            return
-        }
-        self.roots = roots
-        for root in roots.all {
-            guard let dir = SupportFolder.inbox(of: root) else {
-                NSLog("Dokutsu: \(root.path)/inbox is not a folder; not reading it")
-                continue
-            }
-            let fd = open(dir.path, O_EVTONLY)
-            guard fd >= 0 else { continue }
-            let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
-            src.setEventHandler { [weak self] in self?.drain(root) }
-            src.setCancelHandler { close(fd) }
-            src.resume()
-            sources.append(src)
-            drain(root)
-        }
+        bind()
         // Forget tasks whose `done` never arrived.
         sweep = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             self?.tasks.removeAll { Date().timeIntervalSince($0.started) > 6 * 3600 }
         }
     }
 
-    /// Handles and deletes the messages in `root`'s inbox, checked again each time so a folder swapped for a
-    /// symlink since `start()` is never followed.
+    /// Decides the folders, removes stale replies, and watches each inbox, replacing any earlier watchers.
+    private func bind() {
+        sources.forEach { $0.cancel() }
+        sources = []
+        guard let roots = SupportFolder.migrate(in: Self.support) else {
+            self.roots = nil
+            NSLog("Dokutsu: no safe notchctl folder in \(Self.support.path); not reading the inbox")
+            return
+        }
+        self.roots = roots
+        for root in roots.all {
+            if let replies = SupportFolder.replies(of: root) {
+                MessageFiles.removeStale(in: replies, olderThan: Self.staleReplyAge)
+            }
+            guard let dir = SupportFolder.inbox(of: root) else {
+                NSLog("Dokutsu: \(root.path)/inbox is not a folder; not reading it")
+                continue
+            }
+            let fd = open(dir.path, O_EVTONLY)
+            guard fd >= 0 else { continue }
+            let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
+            src.setEventHandler { [weak self, weak src] in
+                // The watched folder itself was moved or deleted: a recreated inbox would be a different folder.
+                if let events = src?.data, !events.isDisjoint(with: [.rename, .delete]) {
+                    self?.scheduleRebind()
+                } else {
+                    self?.drain(root)
+                }
+            }
+            src.setCancelHandler { close(fd) }
+            src.resume()
+            sources.append(src)
+            drain(root)
+        }
+    }
+
+    private var rebindScheduled = false
+
+    /// A watched inbox stopped being a real directory (notchctl moved a legacy folder while this ran from it,
+    /// or it was replaced): decide the folders again rather than stay deaf until the next launch.
+    private func scheduleRebind() {
+        guard !rebindScheduled else { return }
+        rebindScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.rebindScheduled = false
+            self.bind()
+        }
+    }
+
+    /// Handles and unlinks the messages in `root`'s inbox. The folder is checked again each time so one swapped
+    /// for a symlink since `bind()` is never followed, and only regular files are read or removed.
     private func drain(_ root: URL) {
-        guard let dir = SupportFolder.inbox(of: root),
-              let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
-        let messages = files.filter { $0.pathExtension == "json" && !$0.lastPathComponent.hasPrefix(".") }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        for file in messages {
-            defer { try? FileManager.default.removeItem(at: file) }
-            guard let data = try? Data(contentsOf: file), let message = InboxMessage.parse(data) else { continue }
+        guard let dir = SupportFolder.inbox(of: root) else {
+            NSLog("Dokutsu: \(root.path)/inbox is no longer a folder; choosing the notchctl folder again")
+            scheduleRebind()
+            return
+        }
+        for file in MessageFiles.messages(in: dir) {
+            defer { MessageFiles.remove(file) }
+            guard let data = MessageFiles.read(file), let message = InboxMessage.parse(data) else { continue }
             handle(message)
         }
     }

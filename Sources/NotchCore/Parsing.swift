@@ -46,7 +46,8 @@ public enum InboxMessage: Equatable {
     case notify(title: String, subtitle: String?, symbol: String, color: String, duration: Double)
     case start(id: String, title: String, location: TerminalLocation? = nil)
     case done(id: String, ok: Bool, title: String?)
-    /// A yes/no question (a coding agent's permission request); the answer is written back for `id`.
+    /// A yes/no question (a coding agent's permission request); the answer is written back for `id`, which
+    /// names the reply file and so must pass `MessageFiles.isSafeID`.
     case ask(id: String, title: String, detail: String?, source: String?, timeout: Double, location: TerminalLocation? = nil)
     /// The asker stopped waiting (answered in the terminal, or timed out).
     case cancel(id: String)
@@ -65,11 +66,12 @@ public enum InboxMessage: Equatable {
             guard let id = msg["id"] as? String else { return nil }
             return .done(id: id, ok: msg["ok"] as? Bool ?? true, title: msg["title"] as? String)
         case "ask":
-            guard let id = msg["id"] as? String, let title = msg["title"] as? String, !title.isEmpty else { return nil }
+            guard let id = msg["id"] as? String, MessageFiles.isSafeID(id),
+                  let title = msg["title"] as? String, !title.isEmpty else { return nil }
             return .ask(id: id, title: title, detail: msg["detail"] as? String, source: msg["source"] as? String,
                         timeout: min(max(msg["timeout"] as? Double ?? 60, 5), 600), location: TerminalLocation(json: msg["where"]))
         case "cancel":
-            guard let id = msg["id"] as? String else { return nil }
+            guard let id = msg["id"] as? String, MessageFiles.isSafeID(id) else { return nil }
             return .cancel(id: id)
         default:
             return nil

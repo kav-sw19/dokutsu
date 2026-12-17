@@ -35,11 +35,16 @@ public enum SupportFolder {
     ///   `name` is created.
     /// - Something other than a real directory is at `name` (a symlink, a file): it is left alone and never
     ///   followed; the newest real legacy directory is active instead, if there is one.
-    /// Returns nil when no real directory can be used. Links `compatibilityLinkName` to `name` when nothing is
+    /// Returns nil when no real directory can be used, including when `support` itself is not a real directory
+    /// (it is created if missing). Links `compatibilityLinkName` to `name` when nothing is
     /// at that path. Never replaces or deletes anything, so it is safe to run on every launch and from every
     /// notchctl call, and it finishes the job on a later run if an earlier one was interrupted.
     @discardableResult
     public static func migrate(in support: URL, fileManager: FileManager = .default) -> SupportRoots? {
+        if !entryExists(support, fileManager) {
+            try? fileManager.createDirectory(at: support, withIntermediateDirectories: true)
+        }
+        guard isRealDirectory(support, fileManager) else { return nil }
         let target = support.appendingPathComponent(name, isDirectory: true)
         let newestLegacy = legacyNames.lazy
             .map { support.appendingPathComponent($0, isDirectory: true) }

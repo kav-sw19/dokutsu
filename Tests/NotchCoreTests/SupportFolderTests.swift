@@ -217,4 +217,23 @@ final class SupportFolderTests: XCTestCase {
         XCTAssertNil(SupportFolder.replies(of: url("Dokutsu")))
         XCTAssertFalse(fm.fileExists(atPath: url("Unrelated/replies").path))
     }
+
+    func testLinkedApplicationSupportIsRefused() throws {
+        try folder("Elsewhere", file: "keep.txt", contents: "keep")
+        let linked = support.appendingPathComponent("LinkedSupport", isDirectory: true)
+        try fm.createSymbolicLink(atPath: linked.path, withDestinationPath: url("Elsewhere").path)
+        XCTAssertNil(SupportFolder.migrate(in: linked))
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: url("Elsewhere").path), ["keep.txt"])
+    }
+
+    func testApplicationSupportFileIsRefused() throws {
+        let file = support.appendingPathComponent("SupportFile")
+        try "x".write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertNil(SupportFolder.migrate(in: file))
+    }
+
+    func testMissingApplicationSupportIsCreated() throws {
+        let missing = support.appendingPathComponent("Missing/Application Support", isDirectory: true)
+        XCTAssertEqual(SupportFolder.migrate(in: missing)?.active.path, missing.appendingPathComponent("Dokutsu").path)
+    }
 }

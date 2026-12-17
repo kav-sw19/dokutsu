@@ -99,15 +99,17 @@ func ask(title: String, detail: String?, source: String?, timeout: Double) -> St
     if let detail { msg["detail"] = detail }
     if let source { msg["source"] = source }
     let root = activeRoot()
-    guard let replies = SupportFolder.replies(of: root) else { unsafeFolder("\(root.path)/replies is not a directory") }
+    guard SupportFolder.replies(of: root) != nil else { unsafeFolder("\(root.path)/replies is not a directory") }
     signal(SIGINT) { _ in interrupted = 1 }
     signal(SIGTERM) { _ in interrupted = 1 }
     post(msg)
-    let reply = replies.appendingPathComponent("\(id).json")
+    let replyName = "\(id).json"
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline && interrupted == 0 {
-        if let data = try? Data(contentsOf: reply) {
-            try? FileManager.default.removeItem(at: reply)
+        // Checked again on every poll so a replies folder swapped for a symlink is never followed; only a
+        // regular file is read and unlinked.
+        if let dir = SupportFolder.replies(of: root), let data = MessageFiles.read(dir.appendingPathComponent(replyName)) {
+            if let dir = SupportFolder.replies(of: root) { MessageFiles.remove(dir.appendingPathComponent(replyName)) }
             let decision = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["decision"] as? String
             return decision ?? "terminal"
         }

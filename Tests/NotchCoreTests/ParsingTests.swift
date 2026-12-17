@@ -62,6 +62,9 @@ final class ApprovalTests: XCTestCase {
         XCTAssertEqual(ask, .ask(id: "a1", title: "Run: npm test", detail: nil, source: "Claude · dokutsu", timeout: 600))
         XCTAssertEqual(InboxMessage.parse(Data(#"{"type":"cancel","id":"a1"}"#.utf8)), .cancel(id: "a1"))
         XCTAssertNil(InboxMessage.parse(Data(#"{"type":"ask","id":"a1"}"#.utf8)))
+        XCTAssertNil(InboxMessage.parse(Data(#"{"type":"ask","id":"../x","title":"Run"}"#.utf8)))
+        XCTAssertNil(InboxMessage.parse(Data(#"{"type":"ask","id":".hidden","title":"Run"}"#.utf8)))
+        XCTAssertNil(InboxMessage.parse(Data(#"{"type":"cancel","id":"a/b"}"#.utf8)))
     }
 
     func testToolSummaries() {

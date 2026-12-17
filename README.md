@@ -8,7 +8,7 @@
 
 **The tools you’d pay for in a notch app, plus a few you won’t find elsewhere, free.** Music, meetings, files, clipboard, timers, notes and system pop-ups, right where you’re already looking.
 
-[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ Watch the 60s demo**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)
+[**Download for Mac ↓**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.dmg)　 · 　[**▶ Watch the 60s demo**](https://github.com/kav-sw19/isola/releases/latest/download/Isola.mp4)　 · 　[**User guide**](docs/Guide.md)　 · 　[**Website**](https://kav-sw19.github.io/isola/)
 
 macOS 14+　 · 　Apple silicon & Intel　 · 　[MIT licence](LICENSE)　 · 　No account or subscription
 

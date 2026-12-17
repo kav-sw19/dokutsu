@@ -1,0 +1,215 @@
+---
+import Layout from "@/layouts/main.astro"
+import { buttonVariants } from "@/components/ui/button"
+import {
+  ArrowDownToLine,
+  CirclePlay,
+  Wifi,
+  BatteryFull,
+  Search,
+  ArrowUpRight,
+} from "lucide-react"
+import { repo, root, guide, release, dmg } from "@/lib/links"
+const description =
+  "A free, open-source Mac notch app for music, file drops, clipboard history, Pomodoro timers and Claude Code approvals. Works on macOS 14+, Intel and Apple silicon."
+const features = [
+  {
+    title: "Find the thing you copied before.",
+    copy: "Open Clipboard to see your last 20 copies. Pin a link or a colour for later, or click any item to copy it again.",
+    image: "pinned",
+    height: 375,
+    alt: "A pinned hex colour, email address and project title in Clipboard",
+  },
+  {
+    title: "Leave the clock in sight.",
+    copy: "Start a focus session. The countdown stays next to the notch when the player closes. After 25 minutes, Isola starts a five-minute break.",
+    image: "pomodoro",
+    height: 326,
+    alt: "Pomodoro running with a 25-minute focus phase",
+  },
+  {
+    title: "Pick a view for your music.",
+    copy: "Skip tracks or scrub through a song without switching apps. Choose from 26 themes, including Moon Cat, Aurora and Cherry Blossom.",
+    image: "scene-blossom",
+    height: 413,
+    alt: "The music player against a pink cherry tree",
+    href: root + "themes.webp",
+    link: "Preview every theme",
+  },
+  {
+    title: "Catch a waiting terminal.",
+    copy: "Use notchctl to follow a build, or add Claude Code hooks to review a request. Jump back to the terminal to check the full command before you decide.",
+    image: "approvals",
+    height: 407,
+    alt: "Claude Code asks for permission to run npm test",
+    href: guide + "#claude-code",
+    link: "Connect Claude Code",
+  },
+]
+const app = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Isola",
+  url: new URL(root, Astro.site),
+  operatingSystem: "macOS 14 or later",
+  applicationCategory: "UtilitiesApplication",
+  description,
+  license: repo + "/blob/main/LICENSE",
+  downloadUrl: dmg,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+}
+---
+
+<Layout
+  title="Isola by kav-sw19 — Free, open-source notch app for Mac"
+  description={description}
+>
+  <script
+    slot="head"
+    is:inline
+    type="application/ld+json"
+    set:html={JSON.stringify(app)}
+  />
+  <section class="hero wrap">
+    <h1>
+      Put your notch <em>to work.</em>
+    </h1>
+    <p>
+      Control music, drop files and browse clipboard history at the top of your
+      Mac. Free, open source and no account needed.
+    </p>
+    <div class="actions">
+      <a
+        href="#install"
+        class={buttonVariants({ variant: "install", size: "action" })}
+      >
+        <ArrowDownToLine aria-hidden="true" />
+        Get Isola for Mac
+      </a>
+      <a
+        href={repo + "/releases/download/v0.8.0/Isola.mp4"}
+        class={buttonVariants({ variant: "watch", size: "action" })}
+      >
+        <CirclePlay aria-hidden="true" />
+        Watch demo · 60s
+      </a>
+    </div>
+    <p class="caption">macOS 14 or later · Apple silicon &amp; Intel</p>
+    <div class="laptop">
+      <img
+        class="landscape"
+        src={root + "wallpaper.webp"}
+        width="1600"
+        height="679"
+        alt=""
+        fetchpriority="high"
+      />
+      <div class="menubar" aria-hidden="true">
+        <span>Finder</span>
+        <span>File</span>
+        <span>Edit</span>
+        <span>View</span>
+        <BatteryFull />
+        <Wifi />
+        <Search />
+        <span>9:41 AM</span>
+      </div>
+      <img
+        class="player"
+        src={root + "player.webp"}
+        alt="Isola expands down from the Mac menu bar with album art, playback, mic and speaker controls"
+        width="1548"
+        height="555"
+        fetchpriority="high"
+      />
+    </div>
+  </section>
+  <section id="features" class="wrap">
+    <div class="intro">
+      <p class="kicker">The file Shelf</p>
+      <h2>A stop between windows.</h2>
+      <p>
+        Drag a file up to the notch. Open the app you need, then drag it back
+        out. Or send it straight from the Shelf with AirDrop.
+      </p>
+      <a class="more" href={guide + "#tabs"}>
+        Explore the tabs <ArrowUpRight />
+      </a>
+    </div>
+    <video
+      aria-label="Silent demonstration: drop a file on the notch, switch windows and drag it out again"
+      controls
+      playsinline
+      preload="none"
+      loading="lazy"
+      src={root + "shelf.mp4"}
+      poster={root + "shelf.webp"}
+      width="1920"
+      height="1080"
+    >
+      <a href={root + "shelf.mp4"}>Watch the Shelf demo</a>
+    </video>
+  </section>
+  <section class="tiles wrap" aria-label="More features">
+    {features.map(({ title, copy, image, height, alt, href, link }) => (
+      <article>
+        <div class="art">
+          <img
+            loading="lazy"
+            src={root + image + ".webp"}
+            alt={alt}
+            width={image === "approvals" ? 762 : 1152}
+            height={height}
+          />
+        </div>
+        <h2>{title}</h2>
+        <p>{copy}</p>
+        {href && (
+          <a class="more" href={href}>
+            {link}
+            <ArrowUpRight />
+          </a>
+        )}
+      </article>
+    ))}
+  </section>
+  <section id="install" class="wrap prose">
+    <p class="kicker">Get started</p>
+    <h2>Install Isola on your Mac.</h2>
+    <p>
+      Requires macOS 14 or later. Isola is self-signed,{" "}
+      <strong>not notarised by Apple</strong>. Check the{" "}
+      <a href={release}>release and checksum</a> before opening it.
+    </p>
+    <a
+      class={buttonVariants({ variant: "install", size: "action" })}
+      href={dmg}
+    >
+      <ArrowDownToLine aria-hidden="true" /> Download Isola.dmg
+    </a>
+    <ol>
+      <li>
+        Open the disk image, drag Isola to Applications and eject the disk
+        image.
+      </li>
+      <li>
+        Launch Isola. If macOS can’t verify it, use{" "}
+        <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>{" "}
+        only if you trust the download. Leave Gatekeeper enabled.
+      </li>
+      <li>
+        Pick a preset in Settings. Hover at the top centre of your display or
+        press <kbd>Control + Option + N</kbd>. Pin the island to keep it open
+        while you switch apps.
+      </li>
+    </ol>
+    <p>
+      Prefer Homebrew? <code>brew install --cask kav-sw19/tap/isola</code>
+    </p>
+    <p>
+      <a href={guide}>Read the guide</a> ·{" "}
+      <a href={repo + "/blob/main/docs/Development.md"}>Build from source</a> ·{" "}
+      <a href={repo}>Star on GitHub</a>
+    </p>
+  </section>
+</Layout>

@@ -130,6 +130,20 @@ enum QuickActionItem: String, CaseIterable, Identifiable {
 }
 
 enum HomeOrder {
+    /// Uses the original, top-to-bottom row frames so shifting rows cannot change a crossing threshold mid-drag.
+    static func insertionIndex(in frames: [CGRect], moving sourceIndex: Int, by translation: CGFloat) -> Int? {
+        guard frames.indices.contains(sourceIndex) else { return nil }
+        let midpoint = frames[sourceIndex].midY + translation
+        var gap = sourceIndex
+        if translation > 0 {
+            gap += 1
+            while gap < frames.count, frames[gap].midY < midpoint { gap += 1 }
+        } else {
+            while gap > 0, frames[gap - 1].midY > midpoint { gap -= 1 }
+        }
+        return gap
+    }
+
     /// Moves between visible slots without shifting hidden rows. The insertion index is a gap in the order before removal.
     static func moving(_ order: [HomeModule], from sourceIndex: Int, toInsertionIndex insertionIndex: Int,
                        isVisible: (HomeModule) -> Bool) -> [HomeModule] {
@@ -161,12 +175,10 @@ extension Settings {
         homeOrder.swapAt(i, j)
     }
 
-    /// Inserts a shown module before or after another shown module, leaving hidden slots alone.
-    func move(_ module: HomeModule, relativeTo target: HomeModule, after: Bool) {
-        let shown = visibleHomeOrder
-        guard let sourceIndex = shown.firstIndex(of: module), let targetIndex = shown.firstIndex(of: target) else { return }
-        let reordered = HomeOrder.moving(homeOrder, from: sourceIndex, toInsertionIndex: targetIndex + (after ? 1 : 0),
-                                         isVisible: isOnHome)
+    /// Inserts a shown module into a gap in the visible order, leaving hidden slots alone.
+    func move(_ module: HomeModule, toInsertionIndex insertionIndex: Int) {
+        guard let sourceIndex = visibleHomeOrder.firstIndex(of: module) else { return }
+        let reordered = HomeOrder.moving(homeOrder, from: sourceIndex, toInsertionIndex: insertionIndex, isVisible: isOnHome)
         if reordered != homeOrder { homeOrder = reordered }
     }
 

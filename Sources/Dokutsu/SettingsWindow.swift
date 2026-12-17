@@ -2,7 +2,6 @@ import AppKit
 import Combine
 import NotchCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The settings window, opened from the cog, the menu bar item or by opening the app again.
 final class SettingsWindowController {
@@ -873,6 +872,15 @@ struct HomePane: View {
     @ObservedObject var settings: Settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmReset = false
+    @State private var rowFrames: [HomeModule: CGRect] = [:]
+    @State private var dropBounds = CGRect.null
+    @State private var drag: HomeRowDrag?
+    @State private var ignoreDragUntilEnd = false
+    @State private var escapeMonitor: Any?
+    @GestureState private var dragRecognized = false
+
+    private enum ReorderSpace { case rows, viewport }
+    private var reorderAnimation: Animation? { reduceMotion ? nil : Motion.curve(0.18) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -899,7 +907,18 @@ struct HomePane: View {
                     Button("Reset to the default layout") { confirmReset = true }
                 }
             }
+            .coordinateSpace(name: ReorderSpace.viewport)
         }
+        .onChange(of: dragRecognized) { _, recognized in
+            if !recognized {
+                finishDrag()
+                ignoreDragUntilEnd = false
+            }
+        }
+        .onChange(of: settings.visibleHomeOrder) { _, shown in
+            if let drag, drag.order != shown { cancelDrag() }
+        }
+        .onDisappear { finishDrag() }
         .confirmationDialog("Reset the Home layout?", isPresented: $confirmReset) {
             Button("Reset", role: .destructive) { resetLayout() }
             Button("Cancel", role: .cancel) {}
@@ -913,45 +932,18 @@ struct HomePane: View {
         return Section {
             if shown.isEmpty {
                 Text("Nothing on Home yet. Add rows below.").foregroundStyle(.secondary)
-            }
-            ForEach(Array(shown.enumerated()), id: \.element) { index, module in
-                let canMoveUp = index > 0
-                let canMoveDown = index < shown.count - 1
-                HStack(spacing: 10) {
-                    ModuleLabel(module: module, on: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .onDrag { HomeRowDrop.itemProvider(for: module) } preview: {
-                            ModuleLabel(module: module, on: true)
-                                .padding(8)
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                                .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
-                                .scaleEffect(reduceMotion ? 1 : 1.015)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityActions {
-                            if canMoveUp { Button("Move up") { settings.move(module, by: -1) } }
-                            if canMoveDown { Button("Move down") { settings.move(module, by: 1) } }
-                        }
-                    if let target = Self.optionsAnchor(module) {
-                        Button { withAnimation { proxy.scrollTo(target, anchor: .top) } } label: {
-                            Image(systemName: "slider.horizontal.3").frame(width: 18, height: 18)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Options")
+            } else {
+                // One Form item so the dragged row can draw above all its siblings.
+                VStack(spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element) { index, module in
+                        showingRow(module, at: index, count: shown.count, proxy: proxy)
                     }
-                    reorder(up: canMoveUp, down: canMoveDown,
-                            moveUp: { settings.move(module, by: -1) }, moveDown: { settings.move(module, by: 1) })
-                    Toggle(module.label, isOn: Binding(get: { settings.isOnHome(module) }, set: { on in
-                        withAnimation { settings.setOnHome(module, on) }
-                    }))
-                    .labelsHidden().toggleStyle(.switch)
                 }
-                .modifier(HomeRowDrop { source, edge in
-                    withAnimation(reduceMotion ? nil : Motion.curve(0.18)) {
-                        settings.move(source, relativeTo: module, after: edge == .bottom)
-                    }
-                })
+                .coordinateSpace(name: ReorderSpace.rows)
+                .onGeometryChange(for: CGRect.self) { geometry in
+                    let bounds = CGRect(origin: .zero, size: geometry.size)
+                    return bounds.intersection(geometry.bounds(of: .named(ReorderSpace.viewport)) ?? bounds)
+                } action: { dropBounds = $0 }
             }
         } header: {
             VStack(alignment: .leading, spacing: 2) {
@@ -962,6 +954,105 @@ struct HomePane: View {
         } footer: {
             Text("Claude Code permission requests always appear at the top while they wait.")
                 .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func showingRow(_ module: HomeModule, at index: Int, count: Int, proxy: ScrollViewProxy) -> some View {
+        let canMoveUp = index > 0
+        let canMoveDown = index < count - 1
+        let lifted = drag?.module == module
+        let offset = drag?.offset(for: index) ?? 0
+        return HStack(spacing: 10) {
+            ModuleLabel(module: module, on: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 5)
+                .contentShape(Rectangle())
+                .highPriorityGesture(reorderGesture(for: module))
+                .accessibilityElement(children: .combine)
+                .accessibilityActions {
+                    if canMoveUp { Button("Move up") { settings.move(module, by: -1) } }
+                    if canMoveDown { Button("Move down") { settings.move(module, by: 1) } }
+                }
+            if let target = Self.optionsAnchor(module) {
+                Button { withAnimation { proxy.scrollTo(target, anchor: .top) } } label: {
+                    Image(systemName: "slider.horizontal.3").frame(width: 18, height: 18)
+                }
+                .buttonStyle(.borderless)
+                .help("Options")
+            }
+            reorder(up: canMoveUp, down: canMoveDown,
+                    moveUp: { settings.move(module, by: -1) }, moveDown: { settings.move(module, by: 1) })
+            Toggle(module.label, isOn: Binding(get: { settings.isOnHome(module) }, set: { on in
+                withAnimation { settings.setOnHome(module, on) }
+            }))
+            .labelsHidden().toggleStyle(.switch)
+        }
+        .overlay(alignment: .bottom) {
+            if canMoveDown && !lifted { Divider().allowsHitTesting(false) }
+        }
+        .background {
+            if lifted {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+                    .padding(.horizontal, -5)
+                    .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+            }
+        }
+        .scaleEffect(lifted && !reduceMotion ? 1.015 : 1)
+        .offset(y: offset)
+        .animation(lifted ? nil : reorderAnimation, value: offset)
+        .background {
+            // Measure the layout slot, not the translated row.
+            Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReorderSpace.rows)) } action: {
+                rowFrames[module] = $0
+            }
+            .allowsHitTesting(false)
+        }
+        .zIndex(lifted ? 1 : 0)
+    }
+
+    private func reorderGesture(for module: HomeModule) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(ReorderSpace.rows))
+            .updating($dragRecognized) { _, recognized, _ in recognized = true }
+            .onChanged { value in
+                guard !ignoreDragUntilEnd else { return }
+                if drag == nil {
+                    let order = settings.visibleHomeOrder
+                    let frames = order.compactMap { rowFrames[$0] }
+                    guard order.count > 1, frames.count == order.count,
+                          let sourceIndex = order.firstIndex(of: module) else { return }
+                    drag = HomeRowDrag(order: order, frames: frames, sourceIndex: sourceIndex)
+                    escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                        guard event.keyCode == 53 else { return event } // Escape, regardless of which control has focus.
+                        cancelDrag()
+                        return nil
+                    }
+                }
+                if drag?.module == module { drag?.translation = value.translation.height }
+            }
+            .onEnded { value in
+                ignoreDragUntilEnd = false
+                guard var drag, drag.module == module else { return }
+                drag.translation = value.translation.height
+                let commit = dropBounds.contains(value.location) && drag.order == settings.visibleHomeOrder
+                finishDrag(toInsertionIndex: commit ? drag.insertionIndex : nil)
+            }
+    }
+
+    private func cancelDrag() {
+        ignoreDragUntilEnd = true
+        finishDrag()
+    }
+
+    private func finishDrag(toInsertionIndex insertionIndex: Int? = nil) {
+        if let escapeMonitor {
+            NSEvent.removeMonitor(escapeMonitor)
+            self.escapeMonitor = nil
+        }
+        guard let drag else { return }
+        withAnimation(reorderAnimation) {
+            self.drag = nil
+            if let insertionIndex { settings.move(drag.module, toInsertionIndex: insertionIndex) }
         }
     }
 
@@ -1040,63 +1131,21 @@ struct HomePane: View {
     }
 }
 
-private struct HomeRowDrop: ViewModifier {
-    private static let type = UTType(exportedAs: "com.kav.isola.home-module", conformingTo: .data)
-    let move: (HomeModule, VerticalEdge) -> Void
-    @State private var height: CGFloat = 0
-    @State private var insertionEdge: VerticalEdge?
+private struct HomeRowDrag {
+    let order: [HomeModule]
+    let frames: [CGRect]
+    let sourceIndex: Int
+    var translation: CGFloat = 0
 
-    static func itemProvider(for module: HomeModule) -> NSItemProvider {
-        let provider = NSItemProvider()
-        provider.registerDataRepresentation(forTypeIdentifier: type.identifier, visibility: .ownProcess) { completion in
-            completion(Data(module.rawValue.utf8), nil)
-            return nil
-        }
-        return provider
-    }
+    var module: HomeModule { order[sourceIndex] }
+    var insertionIndex: Int { HomeOrder.insertionIndex(in: frames, moving: sourceIndex, by: translation) ?? sourceIndex }
 
-    func body(content: Content) -> some View {
-        content
-            .contentShape(Rectangle())
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
-            .onDrop(of: [Self.type], delegate: Target(height: height, insertionEdge: $insertionEdge, move: move))
-            .overlay(alignment: insertionEdge == .bottom ? .bottom : .top) {
-                if insertionEdge != nil {
-                    Capsule().fill(Color.accentColor).frame(height: 2)
-                        .allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
-    }
-
-    private struct Target: DropDelegate {
-        let height: CGFloat
-        @Binding var insertionEdge: VerticalEdge?
-        let move: (HomeModule, VerticalEdge) -> Void
-
-        private func edge(at info: DropInfo) -> VerticalEdge {
-            info.location.y < height / 2 ? .top : .bottom
-        }
-
-        func dropEntered(info: DropInfo) { insertionEdge = edge(at: info) }
-
-        func dropUpdated(info: DropInfo) -> DropProposal? {
-            let edge = edge(at: info)
-            if insertionEdge != edge { insertionEdge = edge }
-            return DropProposal(operation: .move)
-        }
-
-        func dropExited(info: DropInfo) { insertionEdge = nil }
-
-        func performDrop(info: DropInfo) -> Bool {
-            insertionEdge = nil
-            guard let provider = info.itemProviders(for: [HomeRowDrop.type]).first else { return false }
-            let edge = edge(at: info)
-            provider.loadDataRepresentation(forTypeIdentifier: HomeRowDrop.type.identifier) { data, _ in
-                guard let data, let id = String(data: data, encoding: .utf8), let module = HomeModule(rawValue: id) else { return }
-                DispatchQueue.main.async { move(module, edge) }
-            }
-            return true
-        }
+    func offset(for index: Int) -> CGFloat {
+        if index == sourceIndex { return translation }
+        let height = frames[sourceIndex].height
+        if index < sourceIndex, index >= insertionIndex { return height }
+        if index > sourceIndex, index < insertionIndex { return -height }
+        return 0
     }
 }
 

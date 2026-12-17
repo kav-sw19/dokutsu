@@ -30,4 +30,26 @@ final class HomeOrderTests: XCTestCase {
         XCTAssertEqual(move(from: 0, toInsertionIndex: -1), order)
         XCTAssertEqual(move(from: 0, toInsertionIndex: 4), order)
     }
+
+    private let frames = [CGRect(x: 0, y: 0, width: 230, height: 20),
+                          CGRect(x: 0, y: 20, width: 230, height: 60),
+                          CGRect(x: 0, y: 80, width: 230, height: 40)]
+
+    func testInsertionIndexCrossesMeasuredMidpointsMovingDown() {
+        XCTAssertEqual(HomeOrder.insertionIndex(in: frames, moving: 0, by: 40), 1)
+        XCTAssertEqual(HomeOrder.insertionIndex(in: frames, moving: 0, by: 41), 2)
+        XCTAssertEqual(HomeOrder.insertionIndex(in: frames, moving: 0, by: 91), 3)
+    }
+
+    func testInsertionIndexCrossesMeasuredMidpointsMovingUp() {
+        XCTAssertEqual(HomeOrder.insertionIndex(in: frames, moving: 2, by: -50), 2)
+        XCTAssertEqual(HomeOrder.insertionIndex(in: frames, moving: 2, by: -51), 1)
+        XCTAssertEqual(HomeOrder.insertionIndex(in: frames, moving: 2, by: -91), 0)
+    }
+
+    func testInsertionIndexRejectsMissingSource() {
+        XCTAssertNil(HomeOrder.insertionIndex(in: [], moving: 0, by: 80))
+        XCTAssertNil(HomeOrder.insertionIndex(in: frames, moving: -1, by: 80))
+        XCTAssertNil(HomeOrder.insertionIndex(in: frames, moving: 3, by: 80))
+    }
 }

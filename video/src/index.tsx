@@ -123,13 +123,12 @@ function Finale({ t, vertical }: { t: number; vertical: boolean }) {
       <div
         style={{
           fontSize: vertical ? 30 : 26,
-          fontFamily: 'Menlo, monospace',
           color: '#c4d9ff',
           marginTop: 24,
           opacity: ease(t, 1.28, 1.69),
         }}
       >
-        brew install --cask kav-sw19/tap/dokutsu
+        kav-sw19.github.io/dokutsu
       </div>
     </div>
   );

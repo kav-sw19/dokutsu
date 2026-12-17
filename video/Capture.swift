@@ -95,7 +95,7 @@ MainActor.assumeIsolated {
   prefs.accentHex = ""
   for id in [
     "paper", "scene-aurora", "scene-koi", "scene-blossom", "scene-neon", "scene-fox", "scene-otter",
-    "midnight",
+    "scene-torii", "scene-lantern", "sumi", "midnight",
   ] {
     prefs.themeID = id
     shot(id, .home)

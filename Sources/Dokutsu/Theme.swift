@@ -67,6 +67,8 @@ struct Theme: Codable, Hashable, Identifiable {
         Theme(id: "ink", name: "Ink Blue", background: RGBA(hex: "091832"), text: RGBA(hex: "EBF4FF"), accent: RGBA(hex: "78CCFF"), builtIn: true),
         Theme(id: "mulberry", name: "Mulberry", background: RGBA(hex: "30132B"), text: RGBA(hex: "FFF0F8"), accent: RGBA(hex: "FF9FCA"), builtIn: true),
         Theme(id: "espresso", name: "Espresso", background: RGBA(hex: "291C19"), text: RGBA(hex: "FFF3E4"), accent: RGBA(hex: "F5BF80"), builtIn: true),
+        Theme(id: "sumi", name: "Sumi", background: RGBA(hex: "16171B"), text: RGBA(hex: "EDE6D8"), accent: RGBA(hex: "E2553C"), builtIn: true),
+        Theme(id: "washi", name: "Washi", background: RGBA(hex: "F3EDE2"), text: RGBA(hex: "2A2420"), accent: RGBA(hex: "B8371F"), builtIn: true),
     ]
 
     /// Picture themes. `background` is the scene's darkest tone, used while the picture loads and for the
@@ -84,6 +86,8 @@ struct Theme: Codable, Hashable, Identifiable {
         Theme(id: "scene-alpine", name: "Alpine Express", background: RGBA(hex: "0B2122"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFA59C"), builtIn: true, scene: "alpine"),
         Theme(id: "scene-cafe", name: "Rainy Café", background: RGBA(hex: "20120C"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFC78B"), builtIn: true, scene: "cafe"),
         Theme(id: "scene-hummingbird", name: "Hummingbird", background: RGBA(hex: "09211B"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "77F5BB"), builtIn: true, scene: "hummingbird"),
+        Theme(id: "scene-torii", name: "Torii at Dusk", background: RGBA(hex: "0B1622"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FF8A63"), builtIn: true, scene: "torii"),
+        Theme(id: "scene-lantern", name: "Snow Lantern", background: RGBA(hex: "0A1428"), text: RGBA(hex: "FFFFFF"), accent: RGBA(hex: "FFB861"), builtIn: true, scene: "lantern"),
     ]
 
     /// The scene picture, loaded once from the app's Resources/Scenes.

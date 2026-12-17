@@ -27,6 +27,8 @@ final class IslandTests: XCTestCase {
     }
 
     func testEveryBuiltInCanBeFoundByNameAndID() {
+        XCTAssertEqual(Theme.builtIns.count, 16)
+        XCTAssertEqual(Theme.scenes.count, 14)
         let themes = Theme.builtIns + Theme.scenes
         XCTAssertEqual(Set(themes.map(\.id)).count, themes.count)
         for theme in themes {
@@ -49,6 +51,13 @@ final class IslandTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(visible.contrast(with: background), 4.5, theme.name)
             }
             XCTAssertGreaterThanOrEqual(RGBA(style.onAccent).contrast(with: theme.accent), 4.5, theme.name)
+        }
+    }
+
+    func testSumiAndShuAccentsContrastWithThemeBackgrounds() throws {
+        for id in ["sumi", "washi", "scene-torii", "scene-lantern"] {
+            let theme = try XCTUnwrap((Theme.builtIns + Theme.scenes).first { $0.id == id }, id)
+            XCTAssertGreaterThanOrEqual(theme.accent.contrast(with: theme.background), 4.5, theme.name)
         }
     }
 

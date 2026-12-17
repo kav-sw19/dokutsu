@@ -58,6 +58,7 @@ cp "$BIN/Dokutsu" "$BIN/notchctl" "$APP/Contents/MacOS/"
 cp "$BIN/libNIMediaBridge.dylib" "$APP/Contents/Frameworks/"
 ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp Resources/media-bridge.pl Resources/Dokutsu.icns LICENSE "$APP/Contents/Resources/"
+cp Resources/Brand/seal-256.png "$APP/Contents/Resources/Seal.png"
 ditto Resources/Scenes "$APP/Contents/Resources/Scenes"
 # Shows "Dōkutsu" in Finder: a display name that differs from the folder name has to come from a localisation.
 ditto Resources/en.lproj "$APP/Contents/Resources/en.lproj"

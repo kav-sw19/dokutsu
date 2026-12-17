@@ -166,6 +166,7 @@ struct SettingsView: View {
                     SettingsSearchResults(query: nav.query) { nav.open($0) }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { sidebarBrand }
             .searchable(text: $nav.query, placement: .sidebar, prompt: "Search settings")
             .navigationSplitViewColumnWidth(230)
         } detail: {
@@ -179,6 +180,19 @@ struct SettingsView: View {
         }
         .frame(minWidth: Self.minSize.width, idealWidth: Self.idealSize.width,
                minHeight: Self.minSize.height, idealHeight: Self.idealSize.height)
+    }
+
+    private var sidebarBrand: some View {
+        HStack(spacing: 10) {
+            SettingsSeal()
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Dōkutsu").font(.callout.weight(.semibold))
+                Text("洞窟").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     private var paneList: some View {
@@ -211,6 +225,21 @@ struct SettingsView: View {
             // A translucent bar the pane scrolls under, rather than a strip that cuts rows off.
             .safeAreaInset(edge: .bottom, spacing: 0) { PreviewBar(settings: settings, preview: .shared, pane: pane) }
             .navigationTitle(pane.label)
+    }
+}
+
+private struct SettingsSeal: View {
+    private static let image = Bundle.main.url(forResource: "Seal", withExtension: "png").flatMap(NSImage.init(contentsOf:))
+
+    var body: some View {
+        if let image = Self.image {
+            Image(nsImage: image)
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -380,7 +409,10 @@ struct WelcomeCard: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: "capsule.tophalf.filled").font(.system(size: 28)).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Welcome to Dōkutsu").font(.title3.weight(.semibold))
+                HStack(spacing: 6) {
+                    SettingsSeal()
+                    Text("Welcome to Dōkutsu").font(.title3.weight(.semibold))
+                }
                 Text(introduction).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if settings.replaceSystemHUD && !trusted {
                     HStack {
@@ -458,7 +490,10 @@ struct UpdatesSection: View {
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Dōkutsu").font(.headline)
+                HStack(spacing: 6) {
+                    SettingsSeal()
+                    Text("Dōkutsu").font(.headline)
+                }
                 Text("洞窟 · Japanese for cave").font(.caption).foregroundStyle(.secondary)
             }
             Toggle("Check for updates automatically", isOn: $updater.automaticChecks)

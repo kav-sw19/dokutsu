@@ -188,8 +188,6 @@ export function Words({
   y: number;
 }) {
   const lines = [first, last];
-  // The seal after "Dōkutsu" takes 0.58em; leave room so it never touches the next phrase on one line.
-  const stamped = first.includes('Dōkutsu');
   return (
     <div
       style={{
@@ -211,19 +209,12 @@ export function Words({
             style={{
               display: vertical ? 'block' : 'inline-block',
               color: i ? mint : 'white',
-              marginLeft: i && !vertical ? (stamped ? '0.8em' : '0.2em') : 0,
+              marginLeft: i && !vertical ? '0.2em' : 0,
               opacity: clamp(q),
               transform: `translateY(${(1 - q) * 48}px)`,
             }}
           >
-            {word.includes('Dōkutsu') ? (
-              <span style={{ position: 'relative' }}>
-                {word}
-                <Seal />
-              </span>
-            ) : (
-              word
-            )}
+            {word}
           </span>
         );
       })}

@@ -1,5 +1,6 @@
 #!/bin/bash
 # Creates a self-signed code-signing certificate, "Isola Local Signing", in your login keychain.
+# The name predates the rename to Dōkutsu and stays: installed copies' permissions are tied to it.
 # build-app.sh signs with it when it exists. With a stable signature macOS remembers the permissions
 # (Downloads, Bluetooth, Calendar, Accessibility) across rebuilds instead of asking again every time.
 set -euo pipefail

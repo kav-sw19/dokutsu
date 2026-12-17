@@ -120,6 +120,9 @@ final class Settings: ObservableObject {
     @Published var homeOrder: [HomeModule] { didSet { save("homeOrder", homeOrder.map(\.rawValue)) } }
     @Published var quickActionItems: [QuickActionItem] { didSet { save("quickActionItems", quickActionItems.map(\.rawValue)) } }
 
+    // MARK: Settings window
+    @Published var showSupportLink: Bool { didSet { save("showSupportLink", showSupportLink) } }
+
     // MARK: Appearance
     @Published var themeID: String { didSet { save("themeID", themeID) } }
     @Published var customThemes: [Theme] { didSet { saveThemes() } }
@@ -164,6 +167,7 @@ final class Settings: ObservableObject {
             "homeShowMedia": true, "homeShowTasks": true, "homeShowTimer": true,
             "homeShowAgenda": false, "homeShowWorldClock": false, "homeShowMacBattery": false, "homeShowStats": false,
             "worldClocks": ["America/New_York", "Asia/Tokyo"], "collapsedLyrics": false, "clockSeconds": false, "haptics": false, "keepIslandOpenInSettings": true,
+            "showSupportLink": true,
         ]
         let normal = Self.enabled(in: .normal)
         for key in Self.featureKeys { registered[Self.name(key)] = normal.contains(key) }
@@ -220,6 +224,7 @@ final class Settings: ObservableObject {
         clockSeconds = defaults.bool(forKey: "clockSeconds")
         haptics = defaults.bool(forKey: "haptics")
         keepIslandOpenInSettings = defaults.bool(forKey: "keepIslandOpenInSettings")
+        showSupportLink = defaults.bool(forKey: "showSupportLink")
         keepAwakeOnLaunch = defaults.bool(forKey: "keepAwakeOnLaunch")
         mirrorEnabled = defaults.bool(forKey: "mirrorEnabled")
         homeShowWeather = defaults.bool(forKey: "homeShowWeather")

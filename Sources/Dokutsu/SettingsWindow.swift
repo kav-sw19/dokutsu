@@ -167,6 +167,9 @@ struct SettingsView: View {
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) { sidebarBrand }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if settings.showSupportLink { sidebarSupportLink }
+            }
             .searchable(text: $nav.query, placement: .sidebar, prompt: "Search settings")
             .navigationSplitViewColumnWidth(230)
         } detail: {
@@ -190,6 +193,17 @@ struct SettingsView: View {
                 Text("洞窟").font(.caption).foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private var sidebarSupportLink: some View {
+        KoFiLink {
+            Label("Support on Ko-fi", systemImage: "cup.and.saucer")
+        }
+        .help("Buy the developer a coffee on Ko-fi")
+        .accessibilityLabel("Buy the developer a coffee on Ko-fi")
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -225,6 +239,20 @@ struct SettingsView: View {
             // A translucent bar the pane scrolls under, rather than a strip that cuts rows off.
             .safeAreaInset(edge: .bottom, spacing: 0) { PreviewBar(settings: settings, preview: .shared, pane: pane) }
             .navigationTitle(pane.label)
+    }
+}
+
+private struct KoFiLink<Label: View>: View {
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Link(destination: URL(string: "https://ko-fi.com/kav19")!) {
+            label().font(.caption).foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .environment(\.openURL, OpenURLAction { url in
+            NSWorkspace.shared.open(url) ? .handled : .discarded
+        })
     }
 }
 
@@ -1179,6 +1207,14 @@ struct AdvancedPane: View {
     var body: some View {
         Form {
             UpdatesSection(updater: .shared)
+            Section {
+                Toggle("Show Ko-fi link in Settings", isOn: $settings.showSupportLink)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Dōkutsu is free. If it helps you, you can buy me a coffee.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    KoFiLink { Text("Ko-fi").underline() }
+                }
+            } header: { SearchAnchor("Support") }
             Section {
                 Text("Lets scripts, CI and coding agents post to the notch: `notchctl run -- make`, `notchctl notify \"Deployed\"`.")
                     .font(.callout).foregroundStyle(.secondary)

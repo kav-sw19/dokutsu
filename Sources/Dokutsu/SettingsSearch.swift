@@ -106,6 +106,7 @@ enum SettingsIndex {
         // Advanced
         .init(title: "Check for updates automatically", pane: .advanced, section: "Updates", keywords: "update sparkle version"),
         .init(title: "Check for updates now", pane: .advanced, section: "Updates", keywords: "update version"),
+        .init(title: "Show Ko-fi link in Settings", pane: .advanced, section: "Support", keywords: "kofi coffee developer sidebar hide"),
         .init(title: "notchctl", pane: .advanced, section: "notchctl", keywords: "command line terminal cli scripts"),
         .init(title: "Claude Code hooks", pane: .advanced, section: "Claude Code", keywords: "agent approvals settings.json"),
         .init(title: "Reset switches or look", pane: .advanced, section: "Reset", keywords: "default restore"),

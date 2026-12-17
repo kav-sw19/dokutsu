@@ -75,6 +75,7 @@ Open **Settings** from the cog at the right of the open island, or from the menu
 - **Collapsed island**: Black (blends with the notch), Theme (the sides take the theme's colours), or Accent outline (a thin glowing edge).
 - **Details**: your own accent colour, font (System, Rounded, Mono, Serif), island size, motion (Snappy, Smooth, Bouncy, Reduced) and hover delay, all shown in a live preview.
 - **Privacy**: request exclusion from captures. Some screen-sharing and recording tools can still include the island. Hide sensitive content before sharing.
+- **Advanced**: to hide **Support on Ko-fi** at the bottom of the Settings sidebar, turn off **Show Ko-fi link in Settings** under **Support**; the **Ko-fi** link there stays available.
 
 ### Weather
 

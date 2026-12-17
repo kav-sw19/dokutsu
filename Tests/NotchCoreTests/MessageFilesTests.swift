@@ -106,8 +106,10 @@ final class MessageFilesTests: XCTestCase {
     func testRemoveStaleKeepsRecentFilesAndAnythingNotARegularMessage() throws {
         let now = Date()
         let old = now.addingTimeInterval(-7200)
-        try file("old.json", modified: old)
-        try file("new.json", modified: now.addingTimeInterval(-60))
+        try file("old.json", #"{"decision":"allow"}"#, modified: old)
+        try file("settings.json", #"{"theme":"dark"}"#, modified: old)
+        try file("empty.json", modified: old)
+        try file("new.json", #"{"decision":"deny"}"#, modified: now.addingTimeInterval(-60))
         try file("old.txt", modified: old)
         try file("not an id.json", modified: old)
         try file("a:b.json", modified: old)
@@ -116,7 +118,8 @@ final class MessageFilesTests: XCTestCase {
         try file("target.txt", modified: old)
         try fm.createSymbolicLink(atPath: url("link.json").path, withDestinationPath: url("target.txt").path)
         XCTAssertEqual(MessageFiles.removeStale(in: dir, olderThan: 3600, now: now), 1)
-        XCTAssertEqual(try names(), ["a:b.json", "folder.json", "link.json", "new.json", "not an id.json", "old.txt", "target.txt"])
+        XCTAssertEqual(try names(), ["a:b.json", "empty.json", "folder.json", "link.json", "new.json", "not an id.json", "old.txt",
+                                     "settings.json", "target.txt"])
     }
 
     func testReplyIDComesFromASafeName() {

@@ -78,8 +78,17 @@ public enum MessageFiles {
         return isSafeID(id) ? id : nil
     }
 
-    /// Unlinks the replies (`<id>.json` regular files with a safe ID) in `dir` last modified more than `age`
-    /// seconds before `now`: answers nobody picked up. Returns how many were removed.
+    /// A reply the app writes: a small JSON object whose only key is `decision`, one of allow, deny or terminal.
+    public static func isReply(_ data: Data) -> Bool {
+        guard data.count <= 256,
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              object.count == 1, let decision = object["decision"] as? String else { return false }
+        return ["allow", "deny", "terminal"].contains(decision)
+    }
+
+    /// Unlinks the replies (`<id>.json` regular files with a safe ID whose contents are a reply) in `dir` last
+    /// modified more than `age` seconds before `now`: answers nobody picked up. Anything else is left alone.
+    /// Returns how many were removed.
     @discardableResult
     public static func removeStale(in dir: URL, olderThan age: TimeInterval, now: Date = Date(),
                                    fileManager: FileManager = .default) -> Int {
@@ -89,7 +98,8 @@ public enum MessageFiles {
             var st = stat()
             guard lstat(file.path, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { return false }
             let modified = TimeInterval(st.st_mtimespec.tv_sec) + TimeInterval(st.st_mtimespec.tv_nsec) / 1e9
-            return modified < cutoff && remove(file)
+            guard modified < cutoff, let data = read(file), isReply(data) else { return false }
+            return remove(file)
         }.count
     }
 

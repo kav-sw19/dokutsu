@@ -8,6 +8,7 @@
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-F3EDE2?style=flat-square&labelColor=0D1F36&logo=apple&logoColor=F3EDE2">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-native-F3EDE2?style=flat-square&labelColor=0D1F36&logo=swift&logoColor=F3EDE2">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-F3EDE2?style=flat-square&labelColor=0D1F36"></a>
+  <a href="https://ko-fi.com/kav19"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-support-F3EDE2?style=flat-square&labelColor=0D1F36&logo=kofi&logoColor=F3EDE2"></a>
 </p>
 
 <p align="center">
@@ -140,6 +141,8 @@ Screen-sharing tools can still capture the island. Hide sensitive content before
 ## Open source <sub>公開</sub>
 
 Use it at home or work, modify it and redistribute it under the [MIT licence](LICENSE). Keep the licence and copyright notice with copies. There’s no separate Pro edition.
+
+**Like it?** Dōkutsu is free and always will be. If it saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/kav19) ☕. A star on GitHub helps other people find it too.
 
 **Contributions are welcome.** Bug fixes, features, docs and testing on Intel Macs all help. Small changes don’t need permission first; for bigger ones, open an issue to agree the approach. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
